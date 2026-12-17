@@ -11,7 +11,7 @@ let baseline = false;
 
 async function poll() {
   try {
-    const r = await fetch(`${api('getUpdates')}?timeout=25&allowed_updates=${encodeURIComponent('message')}`);
+    const r = await fetch(`${api('getUpdates')}?offset=${offset}&timeout=25&allowed_updates=${encodeURIComponent('message')}`);
     const j = await r.json();
     for (const u of (j.result || [])) {
       offset = Math.max(offset, u.update_id + 1);
