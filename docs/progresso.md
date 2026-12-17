@@ -1,3 +1,14 @@
+> ## 🔧 T423 — HTTPS DO APPSPOT: PROXY PYTHON + SW PASSTHROUGH (17/12)
+> Print do Rodrigo: rebrand Romi Play no ar ✓ mas **login 404** — o Chrome dele sobe o site pra **https** (Origin `https://romiplay…`) e o POST ia pra `/api/proxy?u=` relativo, que **não existia no App Engine**.
+> - [x] **`webapp/main.py`** (WSGI, stdlib): espelha `api/proxy.js` da Vercel — token CIFRADO (XOR T405), repassa method/corpo/Content-Type/Range/Authorization, retry UA browser em 503/403, repassa status/corpo do alvo (400 do identitytoolkit não vira 502), YouTube `<base>`, corpos de texto reescritos. Pegadinhas: WSGI manda Content-Type como **`CONTENT_TYPE`** (não HTTP_CONTENT_TYPE — sem isso o POST vinha form-encoded → MISSING_EMAIL); HTTPError do 5xx precisa virar resposta (não raise).
+> - [x] **`app.yaml`**: handler `- url: /api/.* script: auto` antes do catch-all estático. Login verificado via proxy: 400 INVALID_LOGIN_CREDENTIALS (corpo parseado ✓).
+> - [x] **Stream em https = guerra**: sharkcdn é http-only (https sharkcdn = cert inválido; swap `singularcdn.net.br` = **404** em /auth/ e /hls/); proxy de datacenter toma **503 do sharkcdn** (IP/ASN, inclusive appspot); segmentos são relativos com **jwt casado com o IP de quem buscou o manifest**. ⇒ em página https só o browser (IP residencial) toca direct — e mixed content corta http… **salvo pelo SW**.
+> - [x] **`webapp/sw.js`** (passthrough): fetch handler intercede só em url `http:` com página https — o fetch dentro do worker busca o stream sem o corte de mixed content. Registrado em index.html (só https). `?v=t419→t423`.
+> - [x] main.py: linhas de m3u8 saem **absolutas** (não tokenizadas/singularcdn) p/ o SW buscar direto; m3u.js: revertido o swap singularcdn no `originalDe` (404).
+> - Deploy: `20261217t182112` (index c/ reg. do SW + sw.js 200 verificados). Commits locais → push.
+> - [ ] **Rodrigo testa**: login + canal no https do appspot (1º acesso instala o SW — se não tocar, F5).
+> - [ ] Plano B se o SW não bastar: desligar "Always use secure connections" no Chrome dele, ou VM nginx :80-only (http garantido, URL por IP).
+
 > ## 🎉 T422 — ROMI PLAY NO GOOGLE CLOUD: HTTP PURO NO AR (17/12)
 > Rodrigo: "hospedar e DESATIVAR o HTTPS? quanto custa?" → testei todos os free hosts: **todos forçam https (301)** — Vercel, GH Pages, CF Pages, Neocities, Render (docs: "redirects HTTP to HTTPS"), Firebase web.app, HTMLy (até o subdomínio de exemplo). Cloud Run força 302. Só VPS/compartilhada desliga.
 > - [x] **Escolha: Google Cloud** (Rodrigo já tinha cadastro; "Oracle deixa meu IP exposto" — vetado). gcloud 596 via winget (`%LOCALAPPDATA%\Google\Cloud SDK\...\bin\gcloud.cmd` — fora do PATH; caminho completo). `auth login` no browser (drigoronet1@gmail.com).
