@@ -1,15 +1,18 @@
 # make_romi_anim.py — intro RomiPLAY: o botão play sai do centro, encolhe e vira o
 # "a" do nome, enquanto o nome se estende a partir dele. GIF (loop).
 from PIL import Image, ImageDraw, ImageFont
-import os, math
+import os, math, sys
 
 B = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'webapp', 'brand'))
 ESCURO, AMBAR, BRANCO = '#0F0F13', '#F5A623', '#F4F4F6'
 FB = 'C:/Windows/Fonts/arialbd.ttf'
 SZ = 96
 W, H = 820, 320
-N = 44  # frames
-DUR = 55  # ms/frame (~18fps, 2.4s)
+# "curta" = versão mais rápida (pedido do Rodrigo): sem pulso longo, transição direta
+SHORT = len(sys.argv) > 1 and sys.argv[1] == 'curta'
+T_A, T_B = (6, 19) if SHORT else (10, 30)
+N = 26 if SHORT else 44
+DUR = 50 if SHORT else 55  # ms/frame
 
 f = ImageFont.truetype(FB, SZ)
 d0 = ImageDraw.Draw(Image.new('RGB', (10, 10)))
@@ -101,6 +104,6 @@ for t in range(N):
                        outline='#3A2E14', width=2)
     frames.append(img)
 
-out = os.path.join(B, 'romi_play_intro.gif')
+out = os.path.join(B, 'romi_play_intro_curta.gif' if SHORT else 'romi_play_intro.gif')
 frames[0].save(out, save_all=True, append_images=frames[1:], duration=DUR, loop=0, optimize=True)
 print('ok:', out, os.path.getsize(out), 'bytes')
