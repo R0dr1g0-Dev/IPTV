@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Otimização A4 — HTTPS por padrão, com ESCOLHA DE DOMÍNIOS: os streams do
+     provedor trocam de host o tempo todo (bin2.painelr.top, zed7.top, soxc.top…) e
+     vários só servem HTTP puro. Com `cleartextTrafficPermitted="false"` no base o
+     ExoPlayer estourava "Cleartext HTTP traffic to soxc.top not permitted" e o canal
+     ficava mudo (visto na caixa/Xiaomi em 07/12). Portanto: cleartext liberado no
+     base-config; os domínios abaixo ficam listados só como referência/whitelist
+     histórica (o Android ignora quando o base já permite). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">bin2.painelr.top</domain>
+        <domain includeSubdomains="true">zed7.top</domain>
+        <domain includeSubdomains="true">soxc.top</domain>
+        <domain includeSubdomains="true">dramaflix.cc</domain>
+        <domain includeSubdomains="true">directdrama.com</domain>
+        <domain includeSubdomains="true">painelr.top</domain>
+        <domain includeSubdomains="false">192.168.1.3</domain>
+    </domain-config>
+</network-security-config>

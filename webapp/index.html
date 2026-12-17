@@ -1,0 +1,272 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F0F13">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>MeuApp IPTV</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="css/style.css?v=t416">
+  <link rel="stylesheet" href="css/t40.css?v=t416">
+</head>
+<body data-tema="escuro">
+
+  <div id="viewLogin" hidden>
+    <form id="formLogin" autocomplete="on">
+      <img class="marcaLogo" src="brand/logoA_192.png" alt="">
+      <div class="marca">MeuApp <b>IPTV</b></div>
+      <p class="dica">Entre com a conta Firebase do app</p>
+      <label>E-mail
+        <input id="cfgEmail" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com">
+      </label>
+      <label>Senha
+        <input id="cfgSenha" type="password" autocomplete="current-password" placeholder="Sua senha">
+      </label>
+      <div id="loginErro" class="vazio" hidden></div>
+      <button id="btnEntrar" type="submit" class="btnAssistir">Entrar</button>
+      <button id="btnPularLogin" type="button" class="pular focavel">Continuar sem conta (painel padrÃ£o)</button>
+    </form>
+  </div>
+
+  <svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20v-2z"/></symbol>
+    <symbol id="i-engrenagem" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.38-.29-.78-.54-1.2-.75l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.43.21-.83.46-1.2.75l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.34.29.56.22l2.39-.96c.38.29.79.53 1.22.71l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.43-.18.83-.42 1.2-.71l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.13-.59l-2.01-1.58zM12 15.6A3.61 3.61 0 0 1 8.4 12 3.61 3.61 0 0 1 12 8.4a3.61 3.61 0 0 1 3.6 3.6 3.61 3.61 0 0 1-3.6 3.6z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></symbol>
+    <symbol id="i-som" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.58 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></symbol>
+    <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18l.7 1.94A11.9 11.9 0 0 0 18 16.28L20.49 18.7 21.7 17.49 4.27 3zM12 4 9.91 6.09 12 8.18V4z"/></symbol>
+    <symbol id="i-tela" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></symbol>
+    <symbol id="i-proximo" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></symbol>
+    <symbol id="i-anterior" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></symbol>
+    <symbol id="i-filme" viewBox="0 0 24 24"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.02 1-1.99 2-1.99 4L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></symbol>
+    <symbol id="i-series" viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z"/></symbol>
+    <symbol id="i-copiar" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
+    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></symbol>
+    <!-- T40 -->
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+    <symbol id="i-jogos" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.7 5h-2.9l-1.4-2.4a8 8 0 0 1 4.3 2.4zM12 4.05c.42 0 .83.04 1.23.11L12 6.6l-1.23-2.44c.4-.07.81-.11 1.23-.11zM8.2 4.6 9.6 7H6.7a8 8 0 0 1 1.5-2.4zM4.1 9h3.3l.8 3-2.5 1.8A7.9 7.9 0 0 1 4.1 12c0-1.03.2-2.02.55-2.93L4.1 9zm3.6 8.9 1.6-1.3 2.7 1.5v2.83a7.93 7.93 0 0 1-4.3-3.03zM12 15.9l-2-1.1.55-2.55 2.95-.95 2 2-.8 2.6H12zm4.6 2.6-1.9-1 .8-2.55 2.2-.55 1.5 1.3a8 8 0 0 1-2.6 2.8zm3.1-4.5-1.7-1.5.55-2.55 2.35-.8c.35.9.55 1.9.55 2.9 0 .68-.08 1.34-.23 1.97l-.97-.02z"/></symbol>
+    <symbol id="i-dramas" viewBox="0 0 24 24"><path d="M17 1H7a2 2 0 0 0-2 2v18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm-5 20c-.83 0-1.5-.67-1.5-1.5S11.17 18 12 18s1.5.67 1.5 1.5S12.83 21 12 21zm5-4H7V5h10v12z"/></symbol>
+    <symbol id="i-kids" viewBox="0 0 24 24"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5a2.5 2.5 0 0 1 0 5H4V19c0 1.1.9 2 2 2h3.8v-1.5a2.5 2.5 0 0 1 5 0V21H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></symbol>
+    <symbol id="i-estrela" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
+    <symbol id="i-aleatorio" viewBox="0 0 24 24"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></symbol>
+    <symbol id="i-guia" viewBox="0 0 24 24"><path d="M4 14h4v-4H4v4zm0 5h4v-4H4v4zM4 9h4V5H4v4zm5 5h12v-4H9v4zm0 5h12v-4H9v4zM9 5v4h12V5H9z"/></symbol>
+    <symbol id="i-qualidade" viewBox="0 0 24 24"><path d="M19 4H5a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm-8 11H9.5v-2h-2v2H6V9h1.5v2.5h2V9H11v6zm7-1c0 .55-.45 1-1 1h-.5v1H15V9h2.5c.55 0 1 .45 1 1v4zm-2 0h1v-3h-1v3z"/></symbol>
+    <symbol id="i-tabela" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M22.99 9C19.15 5.16 13.8 3.76 8.7 4.78l2.36 2.36c3.47-.18 7.05 1.08 9.63 3.66l2.3-1.8zM19.9 12.42c-1.9-1.89-4.4-2.9-6.99-3.06l3.35 3.35c1.37.37 2.63 1.08 3.64 2.11l0-2.4zM12 18l3.6-3.6-7.2-7.2L4.8 9.6 12 18zm0 4 2.4-2.4-9.6-9.6L2.4 12.4 12 22z"/></symbol>
+  </svg>
+
+  <div id="boot">
+    <div class="marca">MeuApp <b>IPTV</b></div>
+    <div class="barra"><i></i></div>
+    <div id="bootMsg">Iniciandoâ€¦</div>
+  </div>
+
+  <header id="topbar">
+    <div class="brand"><img class="brandLogo" src="brand/logoA_64.png" alt="">MeuApp <b>IPTV</b></div>
+    <nav id="tabs">
+      <button class="tab focavel active" data-tab="home"><svg class="ico"><use href="#i-inicio"/></svg>InÃ­cio</button>
+      <button class="tab focavel" data-tab="live"><svg class="ico"><use href="#i-tv"/></svg>Ao Vivo</button>
+      <button class="tab focavel" data-tab="movies"><svg class="ico"><use href="#i-filme"/></svg>Filmes</button>
+      <button class="tab focavel" data-tab="series"><svg class="ico"><use href="#i-series"/></svg>SÃ©ries</button>
+      <button class="tab focavel" data-tab="dramas"><svg class="ico"><use href="#i-dramas"/></svg>Dramas</button>
+      <button class="tab focavel" data-tab="jogos"><svg class="ico"><use href="#i-jogos"/></svg>Jogos</button>
+      <button class="tab focavel" data-tab="kids"><svg class="ico"><use href="#i-kids"/></svg>Kids</button>
+    </nav>
+    <div id="searchWrap"><input id="search" class="focavel" type="search" placeholder="Buscarâ€¦" autocomplete="off"></div>
+    <button id="btnAleatorio" class="focavel" title="Sortear um item desta aba"><svg class="ico"><use href="#i-aleatorio"/></svg></button>
+    <button id="btnSettings" class="focavel" title="ConfiguraÃ§Ãµes"><svg class="ico"><use href="#i-engrenagem"/></svg></button>
+  </header>
+
+  <main>
+    <section id="viewHome">
+      <div id="homeHero"></div>
+      <div id="homeAniv" class="aniv" hidden></div>
+      <div id="homeRails"></div>
+    </section>
+
+    <section id="viewLive" hidden>
+      <div id="groupChips" class="chips"></div>
+      <div id="channelGrid" class="grid"></div>
+    </section>
+
+    <section id="viewMovies" hidden>
+      <div id="catChips" class="chips"></div>
+      <div id="movieGrid" class="grid posters"></div>
+    </section>
+
+    <section id="viewSeries" hidden>
+      <div id="serieBar" class="chips" hidden>
+        <button id="btnVoltarSeries" class="chip focavel"><svg class="ico"><use href="#i-voltar"/></svg>Voltar Ã s sÃ©ries</button>
+        <span id="serieNome" class="chip"></span>
+      </div>
+      <div id="serieChips" class="chips"></div>
+      <div id="serieGrid" class="grid posters"></div>
+    </section>
+
+    <section id="viewDramas" hidden>
+      <div id="dramaChipsPlat" class="chips"></div>
+      <div id="dramaChipsDub" class="chips"></div>
+      <div id="dramaGrid" class="grid posters"></div>
+    </section>
+
+    <section id="viewJogos" hidden>
+      <div id="jogoChips" class="chips"></div>
+      <div id="jogoFonte" class="fonteJogos"></div>
+      <div id="jogoLista"></div>
+    </section>
+
+    <section id="viewKids" hidden>
+      <div id="kidsInfo" class="fonteJogos"></div>
+      <h3 class="secTitulo">Canais infantis</h3>
+      <div id="kidsCanais" class="grid"></div>
+      <h3 class="secTitulo">Filmes e sÃ©ries infantis</h3>
+      <div id="kidsVod" class="grid posters"></div>
+    </section>
+  </main>
+
+  <div id="player" hidden>
+    <video id="video" playsinline webkit-playsinline x-webkit-airplay="allow"></video>
+    <div id="playerTop">
+      <button id="btnFecharPlayer" class="focavel"><svg class="ico"><use href="#i-voltar"/></svg>Voltar</button>
+      <div id="playerTitulo"></div>
+      <button id="btnGuia" class="ptbtn focavel" hidden><svg class="ico"><use href="#i-guia"/></svg>Guia</button>
+      <button id="btnQualidade" class="ptbtn focavel" hidden></button>
+      <button id="btnSom" class="focavel" hidden><svg class="ico"><use href="#i-som"/></svg>Ativar som</button>
+    </div>
+    <div id="playerEpg" hidden></div>
+    <div id="playerControles" hidden>
+      <button id="btnAnterior" class="cbtn focavel" hidden title="Anterior"><svg class="ico"><use href="#i-anterior"/></svg></button>
+      <button id="btnPlayPause" class="cbtn focavel" title="Play/Pause"><svg class="ico"><use id="usePlayPause" href="#i-play"/></svg></button>
+      <button id="btnProximo" class="cbtn focavel" hidden title="PrÃ³ximo"><svg class="ico"><use id="useProximoIco" href="#i-proximo"/></svg></button>
+      <span id="tempoAtual" class="tempo">0:00</span>
+      <input id="seek" class="focavel" type="range" min="0" max="1000" value="0" step="1" aria-label="Procurar">
+      <span id="tempoTotal" class="tempo">0:00</span>
+      <button id="btnMudo" class="cbtn focavel" title="Som"><svg class="ico"><use id="useMudo" href="#i-som"/></svg></button>
+      <button id="btnTelaCheia" class="cbtn focavel" title="Tela cheia"><svg class="ico"><use href="#i-tela"/></svg></button>
+    </div>
+    <div id="playerErro" hidden>
+      <div id="erroMsg">NÃ£o foi possÃ­vel tocar este canal.</div>
+      <small>Verifique a conexÃ£o ou tente outro canal.</small>
+    </div>
+  </div>
+
+  <div id="detalhe" hidden>
+    <div id="detalheTop">
+      <button id="btnVoltarDetalhe" class="focavel"><svg class="ico"><use href="#i-voltar"/></svg>Voltar</button>
+      <button id="btnFavDet" class="focavel" title="Favoritar"><svg class="ico"><use href="#i-estrela"/></svg><span>Favoritar</span></button>
+    </div>
+    <div id="detalheCorpo">
+      <div id="detalheCapaWrap"><img id="detalheCapa" alt=""></div>
+      <div id="detalheInfo">
+        <h2 id="detalheTitulo"></h2>
+        <div id="detalheMeta"></div>
+        <div id="detalheSinopse" class="sinopse"></div>
+        <div id="detalheAcoes"></div>
+        <div id="detalheElenco" hidden>
+          <h3>Elenco</h3>
+          <div id="elencoRow" class="elencoRow"></div>
+        </div>
+        <div id="detalheLista"></div>
+        <div id="detalheSugestoes" hidden>
+          <h3>SugestÃµes</h3>
+          <div id="sugRow" class="sugRow"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="atorOvl" hidden>
+    <div class="atorCaixa">
+      <button id="btnFechaAtor" class="focavel" title="Fechar"><svg class="ico"><use href="#i-voltar"/></svg></button>
+      <div class="atorPerfil">
+        <img id="atorFoto" alt="">
+        <div>
+          <h2 id="atorNome"></h2>
+          <div id="atorPersonagem" class="atorDim"></div>
+        </div>
+      </div>
+      <h3>Filmografia (no painel quando disponÃ­vel)</h3>
+      <div id="atorRow" class="sugRow"></div>
+    </div>
+  </div>
+
+  <div id="guia" hidden>
+    <div id="guiaTop">
+      <button id="btnFechaGuia" class="focavel"><svg class="ico"><use href="#i-voltar"/></svg>Voltar</button>
+      <span id="guiaCanal"></span>
+    </div>
+    <div id="guiaLista"></div>
+  </div>
+
+  <div id="tabelaOvl" hidden>
+    <div class="tabelaCaixa">
+      <div id="tabelaTop">
+        <button id="btnFechaTabela" class="focavel"><svg class="ico"><use href="#i-voltar"/></svg>Fechar</button>
+        <span id="tabelaTitulo"></span>
+      </div>
+      <div id="tabelaLista"></div>
+    </div>
+  </div>
+
+  <div id="trailerOvl" hidden>
+    <button id="btnFechaTrailer" class="focavel" title="Fechar"><svg class="ico"><use href="#i-voltar"/></svg></button>
+    <iframe id="ifrTrailer" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen playsinline webkit-playsinline></iframe>
+  </div>
+
+  <div id="sheet" hidden>
+    <div id="sheetItens"></div>
+  </div>
+
+  <div id="telaOffline" hidden>
+    <svg class="ico grande"><use href="#i-wifi-off"/></svg>
+    <div class="offTitulo">Sem conexÃ£o</div>
+    <small>Verifique a internet. Os dados ficam no cache do aparelho.</small>
+    <button id="btnTentarOnline" class="btnAssistir focavel">Tentar de novo</button>
+  </div>
+
+  <div id="dlgSettings" hidden>
+    <div class="caixa">
+      <h2>ConfiguraÃ§Ãµes do painel</h2>
+      <label>UsuÃ¡rio
+        <input id="cfgUser" type="text" autocomplete="off" spellcheck="false">
+      </label>
+      <label>Senha
+        <input id="cfgPass" type="text" autocomplete="off" spellcheck="false">
+      </label>
+      <label>Base (URL do painel)
+        <input id="cfgBase" type="text" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="linhaCheck"><input id="cfgAgrupar" type="checkbox" checked> Agrupar mesmos canais (FHD/HD/SD)</label>
+      <div class="campoTema">
+        <span class="rotuloTema">Tema &amp; AparÃªncia</span>
+        <div id="temasChips" class="chips"></div>
+      </div>
+      <div class="acoes">
+        <button id="btnSair" class="focavel"><svg class="ico"><use href="#i-sair"/></svg>Sair</button>
+        <button id="btnCfgCancelar" class="focavel">Cancelar</button>
+        <button id="btnCfgSalvar" class="focavel">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" hidden></div>
+
+  <script src="vendor/hls.min.js"></script>
+  <script src="vendor/mpegts.min.js"></script>
+  <script src="js/m3u.js?v=t416"></script>
+  <script src="js/epg.js?v=t416"></script>
+  <script src="js/tmdb.js?v=t416"></script>
+  <script src="js/app.js?v=t416"></script>
+  <script src="js/espn.js?v=t416"></script>
+  <script src="js/jogos.js?v=t416"></script>
+  <script src="js/dramas.js?v=t416"></script>
+  <script src="js/kids.js?v=t416"></script>
+  <script src="js/home.js?v=t416"></script>
+</body>
+</html>

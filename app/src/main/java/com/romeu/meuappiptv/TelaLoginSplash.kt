@@ -1,0 +1,331 @@
+package com.romeu.meuappiptv
+
+import android.content.Context
+import android.util.Log
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.edit
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.romeu.meuappiptv.ui.theme.AmbarClaro
+import com.romeu.meuappiptv.ui.theme.AmbarPrimario
+import com.romeu.meuappiptv.ui.theme.TextoSuave
+import com.romeu.meuappiptv.ui.components.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import androidx.tv.material3.MaterialTheme as TvMaterialTheme
+import androidx.tv.material3.Text as TvText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.tasks.await
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.fillMaxHeight
+
+// Extraído do MainActivity.kt no split C4 (07/12) — mesmo pacote, sem mudança de lógica.
+
+@Composable
+fun TelaSplash(ehTelevisao: Boolean, onVideoEnded: () -> Unit) {
+    // Splash moderno em Compose (sem vídeo) — Paleta A
+    val alpha = remember { Animatable(0f) }
+    val scale = remember { Animatable(0.85f) }
+    
+    LaunchedEffect(Unit) {
+        alpha.animateTo(1f, animationSpec = tween(800, delayMillis = 200))
+        scale.animateTo(1f, animationSpec = spring(dampingRatio = 0.7f))
+        // Duração mínima do splash: 2s
+        delay(1200)
+        onVideoEnded()
+    }
+    
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Fundo gradiente + partículas
+        FundoGradienteNoite(Modifier.fillMaxSize())
+        ParticulasEstrelas(Modifier.fillMaxSize())
+        
+        // Logo central animado
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(alpha.value)
+                .scale(scale.value),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LogoMeuIPTV(
+                tamanhoMark = if (ehTelevisao) 72.dp else 56.dp,
+                tamanhoTitulo = if (ehTelevisao) 30f else 24f,
+                subtitulo = "SEU CINEMA PESSOAL"
+            )
+            Spacer(Modifier.height(40.dp))
+            
+            // Loading bar fina âmbar
+            Box(
+                modifier = Modifier
+                    .width(120.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color.White.copy(alpha = 0.1f))
+            ) {
+                val shimmerOffset = remember { Animatable(-120f) }
+                LaunchedEffect(Unit) {
+                    while (true) {
+                        shimmerOffset.animateTo(120f, animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Restart))
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.6f)
+                        .offset(x = shimmerOffset.value.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(Brush.horizontalGradient(listOf(AmbarPrimario.copy(alpha = 0.3f), AmbarPrimario, AmbarClaro)))
+                )
+            }
+        }
+    }
+}
+
+
+
+
+
+
+
+
+
+@Composable
+fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) -> Unit) {
+    val context = LocalContext.current
+    var email by remember { mutableStateOf("") }
+    var pass by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    // ── lógica de autenticação Firebase (T1) ──
+    val prefs = context.getSharedPreferences("MeuAppIPTV_Prefs", Context.MODE_PRIVATE)
+    val auth = FirebaseAuth.getInstance()
+    val firestore = FirebaseFirestore.getInstance()
+
+    fun fazerLogin() {
+        isLoading = true
+        errorMessage = ""
+        scope.launch(Dispatchers.IO) {
+            try {
+                val task = auth.signInWithEmailAndPassword(email.trim(), pass.trim())
+                val result = task.await()
+
+                // Sucesso na Auth → buscar dados IPTV no Firestore
+                val docRef = firestore.collection("usuarios").document(result.user?.email?.lowercase().orEmpty())
+                val snapshot = docRef.get().await()
+
+                if (!snapshot.exists()) {
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
+                        errorMessage = "Conta sem dados IPTV — fale com o admin."
+                    }
+                    return@launch
+                }
+
+                val iptvUser = snapshot.getString("userIptv").orEmpty()
+                val iptvPass = snapshot.getString("passIptv").orEmpty()
+                val expiracao = snapshot.getString("expiracao").orEmpty()
+                val nomeReal = snapshot.getString("nome").orEmpty()
+                val emailReal = result.user?.email.orEmpty()
+
+                if (iptvUser.isEmpty() || iptvPass.isEmpty()) {
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
+                        errorMessage = "Conta sem dados IPTV — fale com o admin."
+                    }
+                    return@launch
+                }
+
+                prefs.edit().apply {
+                    putString("EXPIRACAO", expiracao)
+                    putString("NOME_REAL", nomeReal)
+                    putString("EMAIL_REAL", emailReal)
+                    apply()
+                }
+                // Otimização B6 — USER/PASS no cofre criptografado (Keystore)
+                com.romeu.meuappiptv.data.CofreSenha.gravar(context, iptvUser, iptvPass)
+
+                // T18 — restaura o perfil do Firestore (sobrevive a "limpar dados do app"): 
+                // time do coração, crianças, nascimento, gêneros e favoritos.
+                val perfil = com.romeu.meuappiptv.data.PerfilFirestore.carregar(emailReal)
+                perfil?.let { pf ->
+                    prefs.edit().apply {
+                        pf.timeCoracao?.let { putString("TIME_CORACAO", it) }
+                        pf.temCriancas?.let { putString("TEM_CRIANCAS", if (it) "1" else "0") }
+                        pf.nascimento?.let { putString("NASCIMENTO", it) }
+                        if (pf.generos.isNotEmpty()) putString("GENEROS_PREFERIDOS", org.json.JSONArray(pf.generos.toList()).toString())
+                        pf.favoritosJson?.takeIf { it.isNotBlank() }?.let { fj ->
+                            val arr = org.json.JSONArray(fj)
+                            val s = LinkedHashSet<String>()
+                            for (i in 0 until arr.length()) arr.optString(i).takeIf { it.isNotEmpty() }?.let { s.add(it) }
+                            putStringSet("FAVORITOS_V3", s)
+                        }
+                        apply()
+                    }
+                    // T18.b — importa o histórico ("visto por último") do Firestore:
+                    // MESCLA local + remoto por id, mantendo o de timestamp mais novo.
+                    pf.historicoJson?.takeIf { it.isNotBlank() }?.let { hj ->
+                        runCatching {
+                            val histPrefs = context.getSharedPreferences("MeuAppIPTV_History", Context.MODE_PRIVATE)
+                            val obj = org.json.JSONObject(hj)
+                            val editor = histPrefs.edit()
+                            for (t in listOf("FILMES", "SERIES", "DRAMAS")) {
+                                val porId = LinkedHashMap<String, String>()
+                                fun absorver(e: String) {
+                                    if (e.isBlank()) return
+                                    val id = e.substringBefore("|")
+                                    val ts = e.substringAfterLast("|").toLongOrNull() ?: 0L
+                                    val tsAtual = porId[id]?.substringAfterLast("|")?.toLongOrNull() ?: -1L
+                                    if (ts >= tsAtual) porId[id] = e
+                                }
+                                (histPrefs.getStringSet(t, emptySet()) ?: emptySet()).forEach { absorver(it) }
+                                obj.optJSONArray(t)?.let { a -> for (i in 0 until a.length()) absorver(a.optString(i)) }
+                                val merged = porId.values.sortedByDescending { it.substringAfterLast("|").toLongOrNull() ?: 0L }.takeLast(30)
+                                editor.putStringSet(t, merged.toSet())
+                            }
+                            editor.apply()
+                        }
+                    }
+                }
+
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    onLoginClick(iptvUser, iptvPass, expiracao, nomeReal, emailReal, perfil != null && perfil.completo)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("LOGIN_ERROR", "Falha no login: ${e.javaClass.simpleName}: ${e.message}", e)
+                val msg = when {
+                    e.message?.contains("auth/user-not-found") == true ||
+                    e.message?.contains("auth/wrong-password") == true ||
+                    e.message?.contains("auth/invalid-credential") == true -> "Usuário ou senha incorretos."
+                    e.message?.contains("auth/invalid-email") == true -> "E-mail inválido."
+                    e.message?.contains("PERMISSION_DENIED", ignoreCase = true) == true ||
+                        e.javaClass.simpleName.contains("FirebaseFirestoreException") == true ->
+                        "Não consegui ler seu usuário no banco (Firestore): as regras bloqueiam a coleção 'usuarios' ou não há Internet. Peça ao admin para liberar a leitura."
+                    else -> "Erro de conexão: Verifique a Internet e a Data/Hora da TV."
+                }
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    errorMessage = msg
+                }
+            } finally {
+                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                    isLoading = false
+                }
+            }
+        }
+    }
+    // ── fim lógica Firebase ──
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        FundoGradienteNoite(Modifier.fillMaxSize())
+        ParticulasEstrelas(alphaMax = 0.4f, modifier = Modifier.fillMaxSize())
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(64.dp))
+            LogoMeuIPTV(tamanhoMark = 56.dp, tamanhoTitulo = 26f, subtitulo = "Seu cinema em um só lugar")
+            Spacer(Modifier.height(40.dp))
+
+            CampoLogin(
+                labelo = "Email",
+                valor = email,
+                onValorMudou = { email = it },
+                dica = "seu@email.com",
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
+                modifier = Modifier.width(320.dp)
+            )
+            Spacer(Modifier.height(16.dp))
+
+            CampoLogin(
+                labelo = "Senha",
+                valor = pass,
+                onValorMudou = { pass = it },
+                dica = "Sua senha",
+                ePassword = !passwordVisible,
+                keyboardType = androidx.compose.ui.text.input.KeyboardType.Password,
+                iconeTraseiro = {
+                    IconButton(
+                        onClick = { passwordVisible = !passwordVisible },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .clickable { passwordVisible = !passwordVisible }
+                    ) {
+                        Icon(
+                            imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = null,
+                            tint = Color.Gray
+                        )
+                    }
+                },
+                modifier = Modifier.width(320.dp)
+            )
+            Spacer(Modifier.height(26.dp))
+
+            if (errorMessage.isNotEmpty()) {
+                Text(errorMessage, color = Color(0xFFFF7A6B), fontSize = 14.sp)
+                Spacer(Modifier.height(14.dp))
+            }
+
+            BotaoPillGradiente(
+                texto = "ENTRAR",
+                carregando = isLoading,
+                onClick = { if (!isLoading && email.isNotBlank() && pass.isNotBlank()) fazerLogin() },
+                modifier = Modifier
+                    .width(320.dp)
+                    .efeitoFocoUniversal(onClick = { if (!isLoading && email.isNotBlank() && pass.isNotBlank()) fazerLogin() })
+            )
+            Spacer(Modifier.height(30.dp))
+
+            Text("Acesso seguro · MeuAppIPTV", color = TextoSuave, fontSize = 11.sp)
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}

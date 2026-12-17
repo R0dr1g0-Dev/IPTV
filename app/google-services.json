@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "796105544576",
+    "project_id": "meuiptv-2026",
+    "storage_bucket": "meuiptv-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:796105544576:android:408112d86778c4f43d6765",
+        "android_client_info": {
+          "package_name": "com.romeu.meuappiptv"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBK6Z-KH7JB_tvQ_W3dmmV-KbBVz10BoIg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

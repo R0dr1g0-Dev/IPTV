@@ -1,0 +1,33 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# build (qualquer nivel)
+build/
+.kotlin/
+/artifacts
+
+# lixo de crash/heap
+java_pid*.hprof
+hs_err_pid*.log
+replay_pid*.log
+
+# trabalho temporario e tooling
+_tmp/
+.drael/
+
+# web
+webapp/node_modules/
+webapp/__pycache__/
