@@ -31,7 +31,7 @@
   **Drael API direta vira principal** (pula Luzia/WebView); manter Luzia no celular.
   (DraelClient já existe, OkHttp puro — barata.)
 
-### B4 · "Teclado lateral (esquerda) ao invés de abrir o teclado" 🟡
+### B4 · "Teclado lateral (esquerda) ao invés de abrir o teclado" 🟡 ✅ EXECUTADO (17/12 — drawer à esquerda via Popup; aguarda teste)
 - Hoje o campo de busca da TV exige clique/enter e abre o IME em cima da grade
   (`TelasListasBusca.kt:677`). Pedido: teclado **lateral**.
 - ❓ Confirmar com Rodrigo: (a) drawer lateral do app (gaveta com teclado no
@@ -57,7 +57,7 @@
       na box (memória 2 GB).
 - [ ] Medir com o benchmark existente (Baseline Profile) + logcat de heap antes/depois.
 
-## F3 — Painel do vendedor (interface c/ Firebase) 🟠
+## F3 — Painel do vendedor (interface c/ Firebase) 🟠 ✅ EXECUTADO (17/12 — `webapp/admin.html`; indicadoPor + relatório; falta publicar a regra e o deploy)
 - Novo painel **web** (profundamente encaixa no `webapp/` já existente + serve.py):
   - Login do vendedor (Firebase Auth e-mail/senha, role `vendedor`);
   - **Listar/criar/editar clientes**: coleção `usuarios` (Auth user + doc
