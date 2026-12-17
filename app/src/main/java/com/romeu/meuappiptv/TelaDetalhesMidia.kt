@@ -1040,4 +1040,3 @@ fun BotaoAcaoTv(texto: String, icone: ImageVector, onClick: () -> Unit, destaque
     }
 }
 
-@Composable

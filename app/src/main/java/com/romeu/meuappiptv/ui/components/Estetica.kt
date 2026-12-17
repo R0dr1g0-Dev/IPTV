@@ -344,8 +344,6 @@ fun BarraTopoHome(
     }
 }
 
-// ---------------------------------------------------------------- chips de categoria (hero)
-@Composable
 
 // ---------------------------------------------------------------- cabeçalho home fixo (barra + chips de categoria)
 @Composable

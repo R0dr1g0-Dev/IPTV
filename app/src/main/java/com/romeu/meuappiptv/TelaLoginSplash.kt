@@ -175,7 +175,7 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
                 // B1 (17/12) — plano vencido NÃO entra no app (renova no admin)
                 if (!com.romeu.meuappiptv.data.PlanoVigente.ehVigente(expiracao)) {
                     kotlinx.coroutines.withContext(Dispatchers.Main) {
-                        errorMessage = "Plano vencido em \$expiracao — renove com o admin para entrar."
+                        errorMessage = "Plano vencido em ${expiracao} — renove com o admin para entrar."
                     }
                     return@launch
                 }

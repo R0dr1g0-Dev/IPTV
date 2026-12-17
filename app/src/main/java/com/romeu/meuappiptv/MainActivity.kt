@@ -1082,10 +1082,6 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     Toast.makeText(context, "Login inválido ou erro de conexão!", Toast.LENGTH_LONG).show()
                     telaEstado = "login"
                 } else {
-                        indices.filter { it.tipo == "CANAIS" }.forEach { item ->
-                            todosCanais = todosCanais + engine.baixarConteudo(item.urlPlaylist, item.tipo, false)
-                        }
-                    }
                     val jobVod = scope.launch {
                         indices.filter { it.tipo != "CANAIS" }.forEach { item ->
                             val content = engine.baixarConteudo(item.urlPlaylist, item.tipo, true)

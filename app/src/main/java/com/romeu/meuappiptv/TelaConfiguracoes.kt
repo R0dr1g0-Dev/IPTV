@@ -344,7 +344,6 @@ fun SkeletonCard(modifier: Modifier = Modifier) {
     )
 }
 
-@Composable
 
 @Composable
 fun SkeletonEpisodioRow(count: Int = 3) {

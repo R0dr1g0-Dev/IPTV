@@ -53,7 +53,6 @@ import androidx.tv.material3.Text as TvText
 // Extraído do MainActivity.kt no split C4 (07/12) — mesmo pacote, sem mudança de lógica.
 
 @Composable
-@Composable
 fun CardRender(item: MidiaItem, isFavorito: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, isTv: Boolean) {
     val largura = if (isTv) (if (item.isPasta) 180.dp else 140.dp) else (if (item.isPasta) 110.dp else 105.dp)
     val altura = if (isTv) (if (item.isPasta) 60.dp else 200.dp) else (if (item.isPasta) 55.dp else 155.dp)
@@ -253,8 +252,6 @@ fun CardDescobrir(item: MidiaItem, isFavorito: Boolean, onClick: () -> Unit, onL
     }
 }
 
-// T12 — pill de gênero (linha de categorias) no modo Descobrir
-@Composable
 
 // ---------------------------------------------------------------------------
 // T15 — Filtro em FILEIRA DE CHIPS (1 linha horizontal rolável). Substitui o

@@ -127,6 +127,10 @@ object RateLimiter {
         return if (lista.isNotEmpty()) lista else CHAVES
     }
 
+    fun marcarExpiracao(prefs: SharedPreferences) {
+        prefs.edit().putString(PREF_EXPIRIO_AT, diaAtual()).apply()
+        android.util.Log.w("ApishortApi", "CHAVES EXPIRADAS (401) — renovar grátis em Configurações → APIShort")
+    }
 
     /** Aplica chave nova (anel de 1) e zera os contadores do dia. */
     fun aplicarChave(prefs: SharedPreferences, nova: String) {
@@ -1354,6 +1358,40 @@ object ApishortApi {
     ) {
     }
 
+}
+
+
+// ============================================================
+// Glue UI -> APIShort: lista/resolve episodios p/ itens "drama_as_*".
+// Substitui o fluxo DirectDramaScraper quando o drama vem da API.
+// ============================================================
+
+private val _epsMemCache = java.util.concurrent.ConcurrentHashMap<String, List<DramaEpisodioHls>>()
+/** Vigloo: contagem de episodios vinda do catalogo (nao existe endpoint de "todos os eps"). */
+private val _contagemEpsCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
+/** T13 #11: caches por plataforma (capítulos ShortWave; maxEps NetShort). */
+private val _capSW = java.util.concurrent.ConcurrentHashMap<String, List<Triple<Int, String, String>>>()
+private val _maxEpsNS = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+/** Registra a contagem de episodios por midiaId (chamar no sync / carregarMais / load de cache). */
+fun apishortRegistrarContagem(midiaId: String, totalEps: Int) {
+    if (totalEps > 0) _contagemEpsCache[midiaId] = totalEps
+}
+
+// ---------- T16 #12 — TTL dos links: cache PERSISTENTE (prefs) com renovação ANTES de expirar ----------
+// auth_key dos m3u8 dura ~8h (confirmado por Rodrigo: link reproduz dentro do prazo).
+// Estratégia: guarda {ts, eps[]}; <5h usa direto; >=5h regera (margem antes das 8h).
+private const val PREF_EPS_PREFIX = "DRAMA_EPS_"
+private const val TTL_EPS_USAR_MS = 5 * 3600_000L
+
+private fun epsDeJson(arrJson: String): List<DramaEpisodioHls>? = try {
+    val arr = org.json.JSONArray(arrJson)
+    (0 until arr.length()).mapNotNull { i ->
+        val o = arr.getJSONObject(i)
+        val urlsMap = mutableMapOf<String, String>()
+        o.optJSONObject("urls")?.let { u -> u.keys().forEach { k -> urlsMap[k] = u.optString(k) } }
+        if (urlsMap.isEmpty()) null else DramaEpisodioHls(o.optInt("n"), o.optString("t", ""), 0, urlsMap)
+    }.takeIf { it.isNotEmpty() }
 } catch (_: Exception) { null }
 
 private fun lerEpsDisco(prefs: SharedPreferences, midiaId: String): List<DramaEpisodioHls>? {

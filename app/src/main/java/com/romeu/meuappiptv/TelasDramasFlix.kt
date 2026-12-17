@@ -82,12 +82,10 @@ import androidx.tv.material3.Text as TvText
 
 // Extraído do MainActivity.kt no split C4 (07/12) — mesmo pacote, sem mudança de lógica.
 
-@Composable
 
 
 
 
-@Composable
 
 
 

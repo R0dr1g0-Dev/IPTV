@@ -71,7 +71,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 
 // Extraído do MainActivity.kt no split C4 (07/12) — mesmo pacote, sem mudança de lógica.
 
-@Composable
 
 
 

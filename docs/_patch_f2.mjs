@@ -165,7 +165,12 @@ let log = [];
           if (ch === '/' && nx === '*') { inBC = true; c++; continue; }
           if (L.startsWith('"""', c)) { inS = '"""'; c += 2; continue; }
           if (ch === '"' || ch === "'") { inS = ch; continue; }
-          if (ch === '{') { bal++; started = true; }
+          if (ch === '{') {
+            let j = c + 1;
+            while (j < L.length && (L[j] === ' ' || L[j] === '\t')) j++;
+            if (j < L.length && L[j] === '}') continue; // {} de default = transparente
+            bal++; started = true;
+          }
           else if (ch === '}') { bal--; if (started && bal === 0) { fim = i; break outer; } }
         }
       }
