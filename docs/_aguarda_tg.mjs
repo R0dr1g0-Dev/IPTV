@@ -18,7 +18,6 @@ async function poll() {
       offset = Math.max(offset, u.update_id + 1);
       const m = u.message;
       if (!m || m.chat.id != CHAT) continue;
-      if (!baseline) continue; // backlog inicial: só marca posição
       const txt = (m.text || m.caption || '').replace(/\s+/g, ' ').trim();
       if (txt.startsWith('/')) continue; // /start e afins = ruído
       let midia = null;
@@ -39,7 +38,7 @@ async function poll() {
       }
       console.log(`TG> ${txt || '[midia/sem texto]'}`);
     }
-    if (!baseline && (j.result || []).length) { baseline = true; console.log(`TG-baseline: backlog engolido (offset=${offset})`); }
+    if (!baseline && (j.result || []).length) { baseline = true; console.log(`TG-baseline: pronto (offset=${offset})`); }
   } catch { /* rede fora — tenta de novo */ }
 }
 
