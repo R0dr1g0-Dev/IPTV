@@ -10,6 +10,14 @@ case "$MSG" in
   @*) [ -f "${MSG:1}" ] && MSG="$(cat "${MSG:1}")" ;;
 esac
 TMP="$(dirname "$0")/.avisa_msg.tmp"
+# AVISA_CAP=arquivo → legenda/foto caption vem do arquivo (UTF-8 garantido)
+if [ -n "$AVISA_CAP" ] && [ -f "$AVISA_CAP" ]; then MSG="$(cat "$AVISA_CAP")"; fi
+# AVISA_FOTO=caminho.png → manda a FOTO; a mensagem (1º arg) vira legenda
+if [ -n "$AVISA_FOTO" ] && [ -f "$AVISA_FOTO" ]; then
+  curl -s "https://api.telegram.org/bot${TOKEN}/sendPhoto" -F chat_id="${CHAT}" -F photo="@${AVISA_FOTO}" ${AVISA_HTML:+-F parse_mode=HTML} -F caption="$MSG"
+  echo
+  exit 0
+fi
 printf '%s' "$MSG" > "$TMP"
 EXTRA=""
 case "$AVISA_HTML" in 1*|true*|sim*) EXTRA="-d parse_mode=HTML" ;; esac
