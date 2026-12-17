@@ -33,3 +33,7 @@ App Android **IPTV** (Kotlin + Jetpack Compose). Rodeia em **TV/TVBox (D-Pad)** 
 - Código-fonte em `app/src/main/java/com/romeu/meuappiptv/`.
 - Saídas/relatórios em `docs/` · trabalho temporário em `_tmp/` (apagável).
 - Seguir o `AGENTS.md` global: um projeto = uma pasta, PT-BR, nome do usuário = **Rodrigo**.
+
+## Avisos e respostas no Telegram (regra permanente)
+> Push de conclusão/erro/opções via `./avisa.sh "msg"` (Telegram @R0MEU26).
+> **Quando o push pedir resposta, ESPERAR**: o watcher `docs/_aguarda_tg.mjs` (background) imprime `TG> <texto>` com o que o Rodrigo digitar no Telegram — **acatar e executar** com base nessa mensagem (sem precisar repetir aqui na conversa).
