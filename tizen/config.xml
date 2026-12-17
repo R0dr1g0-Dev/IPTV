@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets"
+        xmlns:tizen="http://tizen.org/ns/widgets"
+        id="urn:meuapp-iptv-web"
+        version="0.2.0"
+        viewmodes="maximized">
+
+    <tizen:application id="MeuappiptvWeb.Meuappiptv"
+                       package="Meuappiptv"
+                       required_version="3.0"/>
+
+    <name>MeuApp IPTV</name>
+    <description>IPTV do painel — canais ao vivo e filmes (Tizen / Web / Fire Stick / iPhone).</description>
+    <author email="rodrigo@meuappiptv">Rodrigo</author>
+    <icon src="icon-512.png"/>
+
+    <content src="index.html"/>
+
+    <!-- Samsung TV -->
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape"
+                   context-menu="enable"
+                   background-support="disable"
+                   encryption="disable"
+                   installlocation="device"
+                   hwkey-event="enable"/>
+
+    <feature name="http://tizen.org/feature/network.internet"/>
+    <feature name="http://tizen.org/feature/network.wifi"/>
+
+    <!-- fetch/XHR para fora do pacote: painel M3U, EPG zed7, streams soxcl, capas -->
+    <access origin="*" subdomains="true"/>
+</widget>

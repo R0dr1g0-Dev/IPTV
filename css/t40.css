@@ -1,0 +1,307 @@
+/* ============================================================
+   T40 — temas (5 paletas do app Android · TemaApp.kt/T33)
+   Aplicados por <body data-tema="…">; persistidos em localStorage.
+   ============================================================ */
+body[data-tema="areia"] {
+  --fundo: #E5DFD3; --fundo-2: #D4CBB9; --superficie: #CFC5B2; --superficie-2: #EFECE4;
+  --borda: #B8AD99; --ambar: #F3A712; --ambar-claro: #8A5E00;
+  --texto: #231F1A; --texto-dim: #635B4E; --sobre-acento: #1C1915;
+}
+body[data-tema="mineral"] {
+  --fundo: #364652; --fundo-2: #293640; --superficie: #485A68; --superficie-2: #415260;
+  --borda: #5D7182; --ambar: #F5A623; --ambar-claro: #FFC65D;
+  --texto: #F4F7F9; --texto-dim: #B0C0CC; --sobre-acento: #182026;
+}
+body[data-tema="terracota"] {
+  --fundo: #C6AC8F; --fundo-2: #B39677; --superficie: #B59879; --superficie-2: #D4BE9E;
+  --borda: #9C8063; --ambar: #F5A623; --ambar-claro: #6E4A00;
+  --texto: #261D14; --texto-dim: #5E4B38; --sobre-acento: #241B12;
+}
+body[data-tema="oliva"] {
+  --fundo: #485444; --fundo-2: #394435; --superficie: #5A6855; --superficie-2: #52604E;
+  --borda: #6E7D69; --ambar: #F5A623; --ambar-claro: #FFC65D;
+  --texto: #F3F6F2; --texto-dim: #B5C2B1; --sobre-acento: #1A2018;
+}
+/* textos fixos sobre o vídeo/preto continuam claros em todos os temas */
+#playerEpg, #playerTop, #playerControles { color: #EEE; }
+
+/* 7 abas cabem na topbar da TV e na bottom nav do celular */
+body.eh-tv #tabs .tab { font-size: 14px; padding: 8px 12px; }
+body.eh-tv #topbar { flex-wrap: wrap; }
+body.eh-celular #tabs { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; gap: 2px; }
+body.eh-celular #tabs::-webkit-scrollbar { display: none; }
+body.eh-celular #tabs .tab { flex: 1 0 auto; min-width: 52px; }
+body.eh-celular #topbar #btnAleatorio { color: var(--texto-dim); font-size: 18px; padding: 6px; }
+
+/* ---------- botões pill do player (Guia / Qualidade) ---------- */
+.ptbtn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 13px; border-radius: 999px;
+  background: rgba(255,255,255,.14); color: #fff;
+  font-weight: 700; font-size: 12.5px; white-space: nowrap;
+}
+.ptbtn .ico { width: 16px; height: 16px; }
+.ptbtn:focus { outline: 3px solid var(--ambar); outline-offset: 2px; }
+
+/* ---------- canal sem logo mostra o NÚMERO (como o Android) ---------- */
+.thumb.num {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; font-weight: 800; color: var(--texto-dim);
+}
+/* selo 🔊 DUBLADO / LEG nos cards de drama */
+.card { position: relative; }
+.selo {
+  position: absolute; top: 6px; left: 6px; z-index: 2;
+  font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+  letter-spacing: .3px;
+}
+.selo.dub { background: var(--ambar); color: var(--sobre-acento); }
+.selo.leg { background: rgba(0,0,0,.62); color: #DDD; border: 1px solid rgba(255,255,255,.25); }
+
+/* ---------- favoritos ---------- */
+#btnFavDet {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-left: 10px; padding: 8px 13px; border-radius: 999px;
+  background: rgba(255,255,255,.14); color: #fff; font-weight: 700; font-size: 13px;
+}
+#btnFavDet .ico { width: 17px; height: 17px; }
+#btnFavDet.starOn { background: var(--ambar); color: var(--sobre-acento); }
+#btnFavDet:focus { outline: 3px solid var(--ambar); outline-offset: 2px; }
+.favHeader {
+  margin: 2px 0 10px; font-size: 13px; font-weight: 800;
+  color: var(--ambar-claro); letter-spacing: .4px;
+}
+
+/* ============================================================
+   T40 — HOME (hero TMDB + rails + Continuar Assistindo)
+   ============================================================ */
+#homeHero {
+  position: relative; width: 100%;
+  height: min(44vw, 320px); min-height: 190px;
+  border-radius: 18px; overflow: hidden;
+  background: #16161C; margin-bottom: 6px;
+}
+.heroSlide {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; transition: opacity .5s ease; text-align: left;
+}
+.heroSlide.on { opacity: 1; }
+.heroSlide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.heroGrad {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(10,10,14,.9) 0%, rgba(10,10,14,.5) 52%, rgba(10,10,14,.05) 100%);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 16px 18px;
+}
+.heroGrad .tag { color: #FFC65D; font-size: 11px; font-weight: 800; letter-spacing: .6px; margin-bottom: 4px; }
+.heroGrad h2 { color: #fff; font-size: clamp(17px, 2.6vw, 27px); line-height: 1.15; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.heroGrad p {
+  color: #D8D8E2; font-size: 12.5px; margin-top: 5px; max-width: 52ch;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.heroGrad .cta {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 9px;
+  background: var(--ambar); color: var(--sobre-acento);
+  font-weight: 800; font-size: 13px; padding: 8px 16px; border-radius: 999px; width: fit-content;
+}
+.heroDots { position: absolute; right: 14px; bottom: 12px; display: flex; gap: 5px; }
+.heroDots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.4); }
+.heroDots i.on { background: var(--ambar); }
+.heroLoad { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--texto-dim); font-size: 13px; }
+body.eh-tv #homeHero { height: min(34vw, 360px); }
+
+.aniv {
+  margin: 12px 0; padding: 12px 16px; border-radius: 14px;
+  background: var(--superficie-2); border: 1px solid var(--ambar);
+  font-weight: 700; color: var(--ambar-claro); font-size: 14px;
+}
+
+.rail { margin: 20px 0 4px; }
+.railHead { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.railHead h3 { font-size: 15.5px; font-weight: 800; }
+.railHead .sub { font-size: 11.5px; color: var(--texto-dim); }
+.railRow {
+  display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.railRow::-webkit-scrollbar { display: none; }
+.railCard {
+  flex: 0 0 auto; width: 112px; text-align: left;
+  display: flex; flex-direction: column; gap: 5px;
+  background: var(--superficie-2); border: 1px solid var(--borda);
+  border-radius: 10px; padding: 6px;
+}
+.railCard img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 7px; background: var(--superficie); }
+.railCard .rt {
+  font-size: 11px; font-weight: 600; line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.railCard .prog { height: 4px; border-radius: 2px; background: var(--superficie); overflow: hidden; }
+.railCard .prog i { display: block; height: 100%; background: var(--ambar); }
+.railCard .sub { font-size: 10px; color: var(--texto-dim); }
+.railCard:focus, .railCard.focado { outline: 3px solid var(--ambar); outline-offset: 1px; }
+body.eh-tv .railCard { width: 148px; }
+body.eh-tv .railCard .rt { font-size: 12.5px; }
+
+/* ============================================================
+   T40 — JOGOS (ESPN)
+   ============================================================ */
+.fonteJogos { font-size: 12px; color: var(--texto-dim); margin: -4px 0 12px; }
+.jogoSecao { margin: 18px 0 6px; font-size: 14px; font-weight: 800; letter-spacing: .5px; color: var(--ambar-claro); }
+.jogoSecao.primeira { color: #7CE07C; }
+.ligaHeader {
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 9px 4px; margin-top: 10px;
+  border-bottom: 1px solid var(--borda); text-align: left;
+  font-weight: 700; font-size: 13.5px; color: var(--texto);
+}
+.ligaHeader img { width: 20px; height: 20px; object-fit: contain; }
+.ligaHeader .tabBtn {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--texto-dim); padding: 5px 10px;
+  border: 1px solid var(--borda); border-radius: 999px;
+}
+.ligaHeader .tabBtn .ico { width: 13px; height: 13px; }
+.ligaHeader:focus, .ligaHeader.focado { outline: 2px solid var(--ambar); border-radius: 8px; }
+.jogoCard {
+  display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center;
+  width: 100%; padding: 11px 12px; margin-top: 8px;
+  background: var(--superficie-2); border: 1px solid var(--borda);
+  border-radius: 12px; text-align: left;
+}
+.jogoCard:focus, .jogoCard.focado { outline: 3px solid var(--ambar); outline-offset: 1px; }
+.jogoCard .time { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; }
+.jogoCard .time.fora { justify-content: flex-end; text-align: right; }
+.jogoCard .time img { width: 22px; height: 22px; object-fit: contain; flex: 0 0 auto; }
+.jogoCard .centro { text-align: center; min-width: 74px; }
+.jogoCard .placar { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.jogoCard .placar.vivo { color: var(--ambar); }
+.jogoCard .st { font-size: 10px; color: var(--texto-dim); margin-top: 2px; }
+.jogoCard .st.vivo { color: #7CE07C; font-weight: 800; }
+.jogoCard.golFlash { animation: flashGol 1s ease 3; }
+@keyframes flashGol {
+  0%, 100% { background: var(--superficie-2); }
+  50% { background: rgba(245, 166, 35, .28); border-color: var(--ambar); }
+}
+.pontoVivo { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #E53935; margin-right: 4px; animation: pisca 1.2s infinite; }
+@keyframes pisca { 50% { opacity: .25; } }
+body.eh-tv .jogoCard { grid-template-columns: 1fr 160px 1fr; }
+body.eh-tv .jogoCard .time { font-size: 14px; }
+
+#tabelaOvl {
+  position: fixed; inset: 0; z-index: 68;
+  background: rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.tabelaCaixa {
+  width: min(560px, 100%); max-height: 84vh; overflow-y: auto;
+  background: var(--fundo-2); border: 1px solid var(--borda); border-radius: 18px; padding: 14px;
+}
+#tabelaTop { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+#btnFechaTabela {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 13px; border-radius: 999px; background: rgba(255,255,255,.14);
+  color: #fff; font-weight: 700; font-size: 13px;
+}
+#btnFechaTabela .ico { width: 16px; height: 16px; }
+#tabelaTitulo { font-weight: 800; font-size: 15px; }
+.tabelaLinha {
+  display: grid; grid-template-columns: 28px 1fr 34px 30px 30px 30px 38px 34px;
+  gap: 4px; align-items: center; padding: 7px 6px;
+  border-bottom: 1px solid var(--borda); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.tabelaLinha.head { color: var(--texto-dim); font-size: 10.5px; font-weight: 700; }
+.tabelaLinha .pos { font-weight: 800; }
+.tabelaLinha .timeT { display: flex; align-items: center; gap: 7px; font-weight: 700; overflow: hidden; }
+.tabelaLinha .timeT img { width: 18px; height: 18px; object-fit: contain; }
+.tabelaLinha .pts { font-weight: 800; color: var(--ambar-claro); text-align: right; }
+.tabelaLinha.z1 { background: rgba(124,224,124,.08); }
+
+/* ============================================================
+   T40 — DRAMAS / KIDS / overlays gerais
+   ============================================================ */
+.secTitulo { font-size: 14px; font-weight: 800; color: var(--ambar-claro); margin: 18px 0 10px; }
+
+#guia {
+  position: fixed; inset: 0; z-index: 58;
+  background: var(--fundo); display: flex; flex-direction: column;
+}
+#guiaTop {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 16px; border-bottom: 1px solid var(--borda);
+}
+#btnFechaGuia {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(255,255,255,.14); color: #fff; font-weight: 700; font-size: 14px;
+}
+#btnFechaGuia .ico { width: 17px; height: 17px; }
+#btnFechaGuia:focus { outline: 3px solid var(--ambar); }
+#guiaCanal { font-weight: 800; font-size: 15px; }
+#guiaLista { flex: 1; overflow-y: auto; padding: 10px 16px 40px; }
+.guiaLinha {
+  display: grid; grid-template-columns: 110px 1fr; gap: 12px;
+  padding: 10px 8px; border-bottom: 1px solid var(--borda); font-size: 13.5px;
+}
+.guiaLinha .hora { color: var(--texto-dim); font-variant-numeric: tabular-nums; }
+.guiaLinha.agora { background: var(--superficie-2); border-radius: 10px; }
+.guiaLinha.agora .hora { color: var(--ambar); font-weight: 800; }
+.guiaLinha.agora .tit { font-weight: 800; }
+
+#atorOvl {
+  position: fixed; inset: 0; z-index: 72;
+  background: rgba(0,0,0,.78);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.atorCaixa {
+  position: relative; width: min(640px, 100%); max-height: 86vh; overflow-y: auto;
+  background: var(--fundo-2); border: 1px solid var(--borda); border-radius: 18px; padding: 18px;
+}
+#btnFechaAtor {
+  position: absolute; top: 12px; right: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff;
+}
+#btnFechaAtor .ico { width: 20px; height: 20px; }
+#btnFechaAtor:focus { outline: 3px solid var(--ambar); }
+.atorPerfil { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.atorPerfil img { width: 84px; height: 126px; object-fit: cover; border-radius: 12px; background: var(--superficie); }
+.atorPerfil h2 { font-size: 19px; }
+.atorDim { color: var(--texto-dim); font-size: 12.5px; margin-top: 4px; }
+.atorCaixa h3 { font-size: 13.5px; color: var(--ambar-claro); margin-bottom: 10px; }
+.elencoRow { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+.elencoRow::-webkit-scrollbar { display: none; }
+.atorCard {
+  flex: 0 0 auto; width: 86px; text-align: left;
+  display: flex; flex-direction: column; gap: 5px;
+}
+.atorCard img { width: 86px; height: 118px; object-fit: cover; border-radius: 10px; background: var(--superficie); }
+.atorCard .an { font-size: 10.5px; font-weight: 700; line-height: 1.2; }
+.atorCard .pc { font-size: 9.5px; color: var(--texto-dim); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.atorCard:focus, .atorCard.focado { outline: 3px solid var(--ambar); border-radius: 10px; }
+
+#telaOffline {
+  position: fixed; inset: 0; z-index: 96;
+  display: flex; flex-direction: column; gap: 12px;
+  align-items: center; justify-content: center; text-align: center;
+  background: var(--fundo); color: var(--texto-dim); padding: 24px;
+}
+#telaOffline .grande { width: 64px; height: 64px; color: var(--ambar); }
+.offTitulo { font-size: 20px; font-weight: 800; color: var(--texto); }
+#telaOffline small { max-width: 40ch; line-height: 1.5; }
+
+/* detalhe: elenco */
+#detalheElenco { margin-top: 22px; }
+#detalheElenco h3 { font-size: 14px; color: var(--ambar-claro); margin-bottom: 10px; }
+
+/* configurações: tema + checkbox */
+.campoTema { display: flex; flex-direction: column; gap: 6px; }
+.rotuloTema { font-size: 12.5px; color: var(--texto-dim); }
+.linhaCheck { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-size: 13px !important; color: var(--texto) !important; }
+.linhaCheck input { accent-color: var(--ambar); width: 16px; height: 16px; }
+#dlgSettings .caixa { max-height: 90vh; overflow-y: auto; }
+
+/* busca global mais largo com 7 abas */
+#btnAleatorio { color: var(--texto-dim); font-size: 20px; padding: 6px; border-radius: 10px; }
+#btnAleatorio:focus { outline: 3px solid var(--ambar); }
+body.eh-tv #btnAleatorio { font-size: 24px; }
