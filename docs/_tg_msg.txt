@@ -1,0 +1,30 @@
+@Drael: corrigido — mensagens longas agora vão por arquivo com quebras de linha reais (avisa.sh @arquivo.txt). As 6 perguntas, uma embaixo da outra:
+
+1) QUEM é o público principal?
+A) família/TV tradicional
+B) jovem de drama+filme (Dramaflix)
+C) cliente do vendedor (painel)
+D) todos misturados
+
+2) O nome deve passar o quê?
+A) tem de tudo
+B) qualidade/premium
+C) agilidade/praticidade
+D) confiança
+
+3) Pode ter "TV" no nome?
+A) sim
+B) não — prefiro outra palavra (Play/Zap/Canal...)
+C) tanto faz
+
+4) Estilo?
+A) brasileiro/descolado (Zap, Zapping, Túnel)
+B) limpo/profissional (Sinal, Norte)
+C) internacional (Play, Max, One)
+
+5) Como seus clientes HOJE chamam o app quando perguntam pros amigos?
+(se já tem apelido, me diz — nome bom é o que as pessoas já falam)
+
+6) Uma palavra curta (até 8 letras) ou pode composto?
+
+Responde tipo "1-B 2-C 3-A 4-B 6-curta" que eu volto com 5 nomes sob medida. Depois vemos o nome.

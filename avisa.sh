@@ -5,6 +5,10 @@
 TOKEN="9245876974:AAHjgCG6I_wDps3vdUQth-9dB98GfxUKpEc"
 CHAT="1063084889"
 MSG="${1:-@Drael: ping}"
+# @arquivo? → conteúdo do arquivo vira a mensagem (permite quebras de linha reais)
+case "$MSG" in
+  @*) [ -f "${MSG:1}" ] && MSG="$(cat "${MSG:1}")" ;;
+esac
 TMP="$(dirname "$0")/.avisa_msg.tmp"
 printf '%s' "$MSG" > "$TMP"
 curl -s "https://api.telegram.org/bot${TOKEN}/sendMessage" -d chat_id="${CHAT}" --data-urlencode "text@${TMP}"
