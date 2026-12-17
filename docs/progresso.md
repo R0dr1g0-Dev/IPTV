@@ -1,5 +1,12 @@
 # MeuAppIPTV — Checkpoint de Progresso (retomável)
 
+> ## 🏗️ T-INFRA · GIT + KEYSTORE + update.json (17/12)
+> Infra pendente do checklist consolidado (itens "git init", "keystore" e "update.json 404") executada.
+> - [x] **Git** — Git for Windows 2.56 via winget (máquina não tinha git); repo inicializado + `.gitignore` completado (`build/` em qualquer nível, `.kotlin/`, `_tmp/`, `.drael/`, `java_pid*.hprof`, `hs_err_pid*.log`, `replay_pid*.log`, node_modules/pycache); commit inicial (247 arquivos); remote `R0dr1g0-Dev/IPTV` — o repo GitHub só tinha update.json (árvore vazia), histórico unido com `--allow-unrelated-histories` e **push OK** (main → origin/main).
+> - [x] **Keystore própria** — `app/meuappiptv.jks` (alias `meuappiptv`, RSA 2048, 30 anos; senha e comandos em `docs/keystore.md`); `buildTypes.release` trocou da chave debug p/ a própria; `assembleRelease` ✅ e apk **verificado**: SHA-256 do cert `d19440…ca33` = fingerprint da keystore.
+> - [x] **update.json** — era 404 (Rodrigo tinha deletado do repo). Novo schema igual ao que o app lê (`MainActivity.kt:378`): `{versionCode, versionName, apkUrl, releaseNotes}`; versão bumpada p/ **vc 3 / 1.2.0** (`build.gradle.kts`); APK commitado em `apk/meuappiptv-1.2.0.apk` (7,6 MB) e `apkUrl` → raw do GitHub; **200 no json / 206 no apk** via curl. Celular em vc2 vai receber o dialog "Nova Versão (1.2.0)".
+> - 📌 **Rotina de release daqui pra frente**: bump versionCode/versionName → `gradlew.bat assembleRelease` → copiar p/ `apk/meuappiptv-<ver>.apk` → atualizar `update.json` → commit + push.
+>
 > ## 📱 T416 · BUSCA 5+ CARACTERES + CHIP TODOS + MENU DO VÍDEO (11/12)
 > Pedidos do Rodrigo: (1) pesquisar só com **5+ caracteres** (busca curta = mostra tudo); (2) chip **TODOS** em Filmes/Séries fundindo categorias; (3) menu de botão direito no vídeo do web.
 > - [x] **Busca 5+ caracteres** — `bateBusca` (`TelasListasBusca.kt`, cobre os 5 pontos de chamada: Kids/LayoutParaCelular/TelaTvCelular/modo Descobrir/LayoutDeSubItens → Xiaomi e TVBox) + busca dinâmica de dramas (`TelasDescobrirCelular.kt`: <5 chars não consulta a API APIShort) + web (`M3U.bate` em `m3u.js` e filtro da busca em `app.js`).
