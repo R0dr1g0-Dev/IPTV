@@ -19,8 +19,8 @@ android {
         minSdk = 23
         targetSdk = 35
 
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -28,6 +28,17 @@ android {
         // tirar os dois corta ~40% do APK (libs nativas Media3/Coil) sem perder aparelho.
         ndk {
             abiFilters.addAll(setOf("armeabi-v7a", "arm64-v8a"))
+        }
+    }
+
+    // Keystore própria do release (T-infra 17/12) — antes o release assinava
+    // com a chave debug. Senha registrada em docs/keystore.md.
+    signingConfigs {
+        create("release") {
+            storeFile = file("meuappiptv.jks")
+            storePassword = "F5aG2aPDb5hgSGSD"
+            keyAlias = "meuappiptv"
+            keyPassword = "F5aG2aPDb5hgSGSD"
         }
     }
 
@@ -41,10 +52,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Lote performance 07/12 — assina o release com a chave DEBUG para o
-            // baselineprofile instalar o app medido sem passo extra de assinatura
-            // (INSTALL_PARSE_FAILED_NO_CERTIFICATES no unsigned).
-            signingConfig = signingConfigs.getByName("debug")
+            // T-infra 17/12 — keystore própria (app/meuappiptv.jks); o baselineprofile
+            // instala o release assinado normalmente.
+            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {

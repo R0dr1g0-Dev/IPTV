@@ -1,0 +1,6 @@
+{
+  "versionCode": 3,
+  "versionName": "1.2.0",
+  "apkUrl": "https://raw.githubusercontent.com/R0dr1g0-Dev/IPTV/main/apk/meuappiptv-1.2.0.apk",
+  "releaseNotes": "• Busca: só a partir de 5 letras + chip TODOS em Filmes/Séries\n• TV: hero infinito e navegação de 1 nível (Filmes/Séries/Dramas no rail)\n• Dramas: episódios hospedados no R2 com fila automática de upload\n• Release assinado com keystore própria\n• Desempenho e correções (TV Box / celular)"
+}
