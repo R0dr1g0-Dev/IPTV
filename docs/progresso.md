@@ -25,6 +25,12 @@
 > - [x] **Deployas**: GH Pages (`gh-pages@6`, precisa de `package.json` no webapp senão `find-cache-dir` quebra — feito) + CF Pages (`meuapp-iptv.pages.dev`) + Vercel. `deploy_web.bat` publica Vercel+Pages e avisa no TG.
 > - [ ] **`teste.html`** (4 caixas: fetch http / video nativo / hls.js / mesma origem+proxy) publicado nos dois https — aguardando print do Rodrigo. Se tocar em alguma → https serve; se todas falharem → **Render/Fly** (http puro garantido) ou LAN serve.py.
 > - ⚠️ Suspeita paralela não descartada: codec **HEVC** do painel (hls.js+MSE em Chrome pode não engolir; o Android toca via ExoPlayer). O teste 3 ajuda a separar mixed-content × codec.
+>
+> ## 🛠️ T420/T421 — RELAY IMPOSSÍVEL + BUSCA ANDROID LENTA (17/12)
+> - **Print do teste do Rodrigo chegou** (Chrome/159 Windows): fetch http = "Failed to fetch", video nativo = nada, hls.js = manifestLoadError, mesma origem = 200 → **mixed content corta TUDO em https** (Chrome moderno já sem fallback http).
+> - **T420 — CF Pages Function** (`webapp/functions/api/proxy.js` — proxy completo na origem Pages; pegadinha: o asset estático `api/proxy.js` da Vercel colidia com a function → `api/` foi pro `.gitignore` do webapp + `.vercelignore` pra Vercel continuar com ele): deployou, mas o **IP da CF também cai no 503** do sharkcdn → **nenhum datacenter passa; só o IP residencial do navegador** → a página PRECISA ser HTTP. Hospedes que ainda servem http: Render (quase certeza) — Fly/Glitch; GH/CF/Neocities/HTMLy(?) forcETAM https (301). ZIP pronto pra testar no HTMLy: `_tmp/meuapp-iptv-webapp.zip` (1,5 MB — cabem nos 10 MB grátis).
+> - **T421 — busca do celular lenta** (Rodrigo: "trava toda interface ao digitar; >5 chars trava e depois traz"): causa = `itens.filter { bateBusca(...) }` **síncrono na main thread a cada tecla** (3 mil+ itens × NFD). Fix: helpers `rememberBuscaDebounced` (250 ms) + `rememberBuscaFiltrada` (filtro em `Dispatchers.Default`, mantém resultado anterior — sem flicker) em `TelasListasBusca.kt`, aplicados nos 4 pontos: **LayoutDeSubItens** (pastas), **ConteudoKids**, **TelaTvCelular** (2,8 mil canais + sort) e **pipeline do Descobrir** (`listaExibida` virou `LaunchedEffect` + `withContext`, key = query DEBOUNCED). `assembleDebug` limpo + **instalado no Xiaomi**.
+> - Commit+push `71df4f8` (T418–T421 tudo junto — o "commit/push pendente" e o Render dependem disso).
 
 # MeuAppIPTV — Checkpoint de Progresso (retomável)
 
