@@ -791,7 +791,7 @@ fun TelaListaPerfil(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
-                    items(itens, key = { it.id }) { item ->
+                    items(itens, key = { it.id }, contentType = { "poster" }) { item ->
                         Column(modifier = Modifier.efeitoFocoUniversal(onClick = { onItemClick(item) })) {
                             Box(
                                 modifier = Modifier

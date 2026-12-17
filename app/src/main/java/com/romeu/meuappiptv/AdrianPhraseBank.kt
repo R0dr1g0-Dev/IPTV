@@ -139,30 +139,14 @@ object AdrianPhraseBank {
         "Dá uma olhada nesses títulos:"
     )
 
-    fun getRandomGreeting(name: String = ""): String {
-        val base = greetings[Random.nextInt(greetings.size)]
-        return if (name.isNotEmpty()) "$base $name! 😊" else "$base 😊"
-    }
 
     fun getInjectionProtection(): String {
         return injectionProtections[Random.nextInt(injectionProtections.size)] + " O que está procurando hoje?"
     }
 
-    fun getOutOfScopeMessage(): String {
-        return outOfScopeMessages[Random.nextInt(outOfScopeMessages.size)]
-    }
 
-    fun getActorMessage(name: String): String {
-        return "🎬 $name ${actorMessages[Random.nextInt(actorMessages.size)]}\n\n🎭 Clique sobre o perfil para visualizar todas as informações, biografia e filmografia completa."
-    }
 
-    fun getDirectorMessage(name: String): String {
-        return "🎥 $name ${directorMessages[Random.nextInt(directorMessages.size)]}\n\n🎭 Clique sobre o perfil para visualizar filmografia completa e detalhes."
-    }
 
-    fun getGenreMessage(genre: String = ""): String {
-        return genreMessages[Random.nextInt(genreMessages.size)]
-    }
 
     fun getGenericMessage(): String {
         return genericSuccessMessages[Random.nextInt(genericSuccessMessages.size)]

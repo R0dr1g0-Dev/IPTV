@@ -110,8 +110,8 @@ fun ParticulasEstrelas(modifier: Modifier = Modifier, total: Int = 26, alphaMax:
     // Otimização C5 — em aparelho LIMITADO (TV Box 2 GB) as partículas são
     // meio-termo e redesenhadas 4× mais devagar: mesmo visual, menos GPU/CPU
     // disputando com o scroll das listas.
-    val fraco = com.romeu.meuappiptv.data.PerfilDispositivo.nivel ==
-        com.romeu.meuappiptv.data.PerfilDispositivo.Nivel.LIMITADO
+    // F2 (17/12) — segue o MODO LEVE inteiro (RAM < 4 GB entra, não só a box LIMITADO)
+    val fraco = com.romeu.meuappiptv.data.PerfilDispositivo.ehLeve
     // T41 (T34-Média) — modo LEVE na box de 2 GB: partículas SAEM de cena
     // (o C5 antigo reduzia pela metade a 4× mais devagar; agora nem compõem).
     if (fraco) return

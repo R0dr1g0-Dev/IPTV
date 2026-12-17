@@ -1,5 +1,14 @@
 # MeuAppIPTV — Checkpoint de Progresso (retomável)
 
+> ## 🍃 T-F2 · TV LEVE (RAM<4GB) + HOME SEM JOGOS/AO VIVO + LIMPEZAS B/C (17/12)
+> Rodrigo (17/12): "IPTV precisa estar extremamente leve… modelo adaptável com base na RAM — <4 GB já aplica o layout leve" + "remover da home os jogos e o ao vivo". Plano em `docs/plano_bugs_1712.md` (F2).
+> - [x] **Regra de RAM**: `PerfilDispositivo` agora mede `ramTotalMb` e `ehLeve = LIMITADO || RAM total < 4 GB`. `ParticulasEstrelas` passou a seguir o `ehLeve` INTEIRO (splash/home/detalhes/questionarário/aleatório) — antes só olhava `nivel==LIMITADO`.
+> - [x] **`contentType` nas grades lazy** (item T34-Alta que ficou de fora): 10 pontos (`contentType={"poster"/"skel"}` em TelasDescobrirCelular ×5, TelasListasBusca ×2, TelasDramasFlix, TelaPerfilAleatorio) → o Compose recicla nós iguais em vez de reconstruir (ganho de scroll).
+> - [x] **Home sem Jogos e sem "Ao vivo agora"** (pedido): saíram a faixa ao-vivo, o banner e a linha sports do feed. "Se precisar, acessa pela aba" — `CardAoVivo`/`SecaoJogosHome`/`LinhaJogosHome` seguem definidos, sem uso na home.
+> - [x] **Lote B**: `litert-api` removida do Gradle (0 usos no código). **Lote C**: 15 das 51 órfãs apagadas com segurança (compiler validou); 36 adiadas (a heurística de chaves estragava nesses arquivos — lista em `docs/_lotec_skip.json`), 7 já não existiam.
+> - [x] **Validado no Xiaomi**: `assembleDebug` + install (uninstall antes: mismatch de assinatura da instalação antiga — Rodrigo precisa logar de novo; perfil/favoritos voltam do Firestore). Boot: `Perfil de recursos: ELEVADO (total=11432MB)` — certo, 11 GB não é leve; 0 FATAL. A regra <4 GB só morde na TVBox (offline pra conferir).
+> - 📌 Pegadinhas do script (documentadas no próprio `docs/_patch_f2.mjs`): CRLF vs LF nos padrões, e skip-list relativa vs absoluta.
+>
 > ## 🐛 T-BUGS · PLANO 17/12 (B1–B3 EXECUTADOS)
 > Lista do Rodrigo (17/12) organizada em `docs/plano_bugs_1712.md` (F1 bugs · F2 leve na TV · F3 painel vendedor · F4 cast · F5 pendências antigas).
 > - [x] **B1 — vencido NÃO entra**: `data/PlanoVigente.kt` (dd/MM/yyyy, vence HOJE = vigente; vazio = vigente) · login bloqueia com "Plano vencido em …" · boot com prefs vencidas cai no estado novo `"vencido"` → `TelaVencido` (tenta de novo / outra conta) em vez de splash/home. Splash nem carrega M3U quando vencido.

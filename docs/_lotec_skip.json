@@ -1,0 +1,19 @@
+[
+ "app/src/main/java/com/romeu/meuappiptv/AdrianRepository.kt",
+ "app/src/main/java/com/romeu/meuappiptv/CardsChipsFiltro.kt",
+ "app/src/main/java/com/romeu/meuappiptv/IPTVEngine.kt",
+ "app/src/main/java/com/romeu/meuappiptv/MainActivity.kt",
+ "app/src/main/java/com/romeu/meuappiptv/TelaConfiguracoes.kt",
+ "app/src/main/java/com/romeu/meuappiptv/TelaDeAtor.kt",
+ "app/src/main/java/com/romeu/meuappiptv/TelaDetalhesMidia.kt",
+ "app/src/main/java/com/romeu/meuappiptv/TelaHomeFeed.kt",
+ "app/src/main/java/com/romeu/meuappiptv/TelaPerfilAleatorio.kt",
+ "app/src/main/java/com/romeu/meuappiptv/TelasDescobrirCelular.kt",
+ "app/src/main/java/com/romeu/meuappiptv/TelasDramasFlix.kt",
+ "app/src/main/java/com/romeu/meuappiptv/TelasListasBusca.kt",
+ "app/src/main/java/com/romeu/meuappiptv/data/ApishortApi.kt",
+ "app/src/main/java/com/romeu/meuappiptv/data/CatalogoProprio.kt",
+ "app/src/main/java/com/romeu/meuappiptv/data/DramaCatalogDb.kt",
+ "app/src/main/java/com/romeu/meuappiptv/data/DramaflixModels.kt",
+ "app/src/main/java/com/romeu/meuappiptv/ui/components/Estetica.kt"
+]

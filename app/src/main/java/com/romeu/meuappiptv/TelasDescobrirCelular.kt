@@ -1122,7 +1122,7 @@ fun LayoutParaCelular(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(8.dp)
             ) {
-                items(spanCount * 3) {
+                items(spanCount * 3, contentType = { "skel" }) {
                     SkeletonCard(Modifier.height(180.dp))
                 }
             }
@@ -1194,7 +1194,7 @@ fun LayoutParaCelular(
                                 modifier = Modifier.padding(top = 4.dp, bottom = 6.dp)
                             )
                         }
-                        items(favsAncorados, key = { "fa_${it.id}" }) { item ->
+                        items(favsAncorados, key = { "fa_${it.id}" }, contentType = { "poster" }) { item ->
                             CardDescobrir(
                                 item = item,
                                 isFavorito = true,
@@ -1206,7 +1206,7 @@ fun LayoutParaCelular(
                             Spacer(Modifier.height(10.dp))
                         }
                     }
-                    items(listaExibida.filterNot { idsFavAncorados.contains(it.id) }, key = { it.id }) { item ->
+                    items(listaExibida.filterNot { idsFavAncorados.contains(it.id) }, key = { it.id }, contentType = { "poster" }) { item ->
                         CardDescobrir(
                             item = item,
                             isFavorito = favoritosIds.contains(item.id),
@@ -1280,7 +1280,7 @@ fun LayoutParaCelular(
                         val tituloFavs = if (categoriaSelecionada != null) "⭐ FAVORITOS DE ${categoriaSelecionada.uppercase()}" else "⭐ MEUS FAVORITOS"
                         Text(tituloFavs, color = Color(0xFFFFD469), fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 8.dp))
                     }
-                    items(favs) { CardRender(it, true, { onCardClick(it) }, { onToggleFavorito(it) }, false) }
+                    items(favs, contentType = { "poster" }) { CardRender(it, true, { onCardClick(it) }, { onToggleFavorito(it) }, false) }
                     item(span = { GridItemSpan(spanCount) }) {
                         HorizontalDivider(color = Color.DarkGray, modifier = Modifier.padding(vertical = 8.dp))
                     }
@@ -1297,7 +1297,7 @@ fun LayoutParaCelular(
                         modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp)
                     )
                 }
-                items(itens, key = { it.id }) { item ->
+                items(itens, key = { it.id }, contentType = { "poster" }) { item ->
                         CardRender(
                             item = item,
                             isFavorito = favoritosIds.contains(item.id),

@@ -530,42 +530,9 @@ fun TelaHome(
                 }
             }
 
-            if (aoVivoAgora.isNotEmpty()) {
-                item {
-                    SecaoHeader("Ao vivo agora")
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(aoVivoAgora) { par ->
-                            CardAoVivo(par.first, par.second, onClique = { onCliqueItem(par.first) })
-                        }
-                    }
-                }
-            }
-
-            // T9 — banner que leva ao menu Jogos (aba 4)
-            item(key = "banner_jogos") {
-                SecaoJogosHome(onAbrir = { onAbaChange(3) })
-            }
-
-            // P2.3 (plano youcine) — LINHA SPORTS: cards de jogo do dia que abrem
-            // direto no canal (cache JOGO_EPG do dia); sem match → cai na aba Jogos.
-            item(key = "linha_jogos") {
-                LinhaJogosHome(
-                    canais = todosCanais,
-                    onAbrirJogo = { ev ->
-                        val hoje = JogosApi.dataHoje()
-                        val raw = context.getSharedPreferences("MeuAppIPTV_Prefs", Context.MODE_PRIVATE)
-                            .getString("JOGO_EPG_${hoje}_${ev.idEvent}", null)
-                        val partes = raw?.split("|")
-                        val canal = partes?.getOrNull(0)?.let { id -> todosCanais.firstOrNull { it.id == id } }
-                        if (canal != null && partes != null && partes.size >= 4) {
-                            val prog = ProgramaEPG(partes[1], "", "", "", partes[2].toLongOrNull() ?: 0L, partes[3].toLongOrNull() ?: 0L)
-                            onAbrirCanalJogo(canal, prog)
-                        } else {
-                            onAbaChange(3)
-                        }
-                    }
-                )
-            }
+            // Rodrigo 17/12 — HOME sem "Ao vivo agora" e sem a parte de Jogos: quem
+            // precisar acessa pela aba/tile correspondente. (SecaoJogosHome,
+            // LinhaJogosHome e CardAoVivo seguem definidos abaixo, sem uso na home.)
 
             if (slidesFilmes.size >= 5) {
                 item {

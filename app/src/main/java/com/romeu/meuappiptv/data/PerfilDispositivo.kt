@@ -42,12 +42,17 @@ object PerfilDispositivo {
     @Volatile var concorrenciaRede: Int = 4
         private set
 
+    /** F2 (17/12) — RAM física TOTAL em MB; 0 até [iniciar] rodar (boot). */
+    @Volatile var ramTotalMb: Long = 0L
+        private set
+
     /** Otimização C5 — ambiente root/rom de fábrica (diagnóstico + fallbacks). */
     @Volatile var temRoot: Boolean = false
         private set
 
-    /** T41 (T34-Média) — MODO LEVE: box 2 GB sem partículas/gradiente (navegação mais rápida). */
-    val ehLeve: Boolean get() = nivel == Nivel.LIMITADO
+    /** T41/F2 — MODO LEVE: box antiga (LIMITADO) OU RAM total < 4 GB (regra do Rodrigo 17/12:
+     *  "modelo adaptável — <4 GB já aplica o layout leve"). Sem partículas/gradiente/hover. */
+    val ehLeve: Boolean get() = nivel == Nivel.LIMITADO || (ramTotalMb in 1L until 4096L)
 
     /** Descrição legível para log/diagnóstico. */
     fun descricao(): String =
@@ -79,6 +84,7 @@ object PerfilDispositivo {
             }
 
             nivel = nivelDetectado
+            ramTotalMb = totalMb
             temRoot = detectarRoot()
             when (nivelDetectado) {
                 // TV Box 2 GB (Proeletronics): menos retenção em RAM → menos GC storm.

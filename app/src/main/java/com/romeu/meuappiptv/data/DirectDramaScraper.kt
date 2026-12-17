@@ -149,31 +149,7 @@ class DirectDramaScraper {
 
     // ---------------- Lazy loading: rápido + background ----------------
 
-    /** Carrega as 2 primeiras páginas (dublados + lançamentos) — retorna em ~3s com ~70 itens */
-    suspend fun buscarCatalogoRapido(): List<MidiaItem> {
-        val htmls = coroutineScope {
-            paginasCatalogo.take(5).map { path ->
-                async(Dispatchers.IO) { get(BASE + path).second }
-            }.awaitAll()
-        }
-        // Filtra páginas com Cloudflare challenge antes de juntar
-        val validas = htmls.filter { it.isNotEmpty() && !it.contains("Just a moment") }
-        Log.d(TAG, "Rapido: ${validas.size}/${htmls.size} paginas validas")
-        return extrairItens(validas.joinToString("\n"))
-    }
 
-    /** Carrega as páginas restantes, excluindo slugs já conhecidos */
-    suspend fun buscarCatalogoRestante(slugsJáTem: Set<String>): List<MidiaItem> {
-        val paginasRestantes = paginasCatalogo.drop(5) // já carregou as 5 primeiras
-        val htmls = coroutineScope {
-            paginasRestantes.map { path ->
-                async(Dispatchers.IO) { get(BASE + path).second }
-            }.awaitAll()
-        }
-        val validas = htmls.filter { it.isNotEmpty() && !it.contains("Just a moment") }
-        Log.d(TAG, "Restante: ${validas.size}/${htmls.size} paginas validas")
-        return extrairItens(validas.joinToString("\n"), excluirSlugs = slugsJáTem)
-    }
 
     private suspend fun extrairItens(html: String, excluirSlugs: Set<String> = emptySet()): List<MidiaItem> {
         if (html.isEmpty()) return emptyList()
@@ -244,40 +220,6 @@ class DirectDramaScraper {
 
     // ---------------- Busca por nome (site) ----------------
 
-    suspend fun buscarPorNome(query: String): List<MidiaItem> {
-        val html = get("$BASE/pt/buscar?q=${java.net.URLEncoder.encode(query, "UTF-8")}").second
-        if (html.isEmpty() || html.contains("Just a moment")) return emptyList()
-
-        val DQ = 34.toChar().toString()
-        // Extrai slug→nome da JSON-LD (mesma técnica do catalogo)
-        val nomePorSlug = mutableMapOf<String, String>()
-        Regex("pt/serie/([a-z0-9-]+)#series" + DQ + "," + DQ + "name" + DQ + ":" + DQ + "([^(" + DQ + "]+)" + DQ)
-            .findAll(html)
-            .forEach { m -> nomePorSlug.putIfAbsent(m.groupValues[1], m.groupValues[2].trim()) }
-
-        // Slugs dos hrefs
-        val slugs = linkedSetOf<String>()
-        Regex("/pt/serie/([a-z0-9-]{3,})").findAll(html).forEach { slugs.add(it.groupValues[1]) }
-
-        Log.d(TAG, "Busca '$query': ${slugs.size} resultados")
-        if (slugs.isEmpty()) return emptyList()
-
-        // Resolve capas em paralelo (lote pequeno, max 8)
-        return coroutineScope {
-            slugs.take(8).map { slug ->
-                async(Dispatchers.IO) {
-                    MidiaItem(
-                        id = "drama_dd_$slug",
-                        nome = nomePorSlug[slug] ?: slug.replace("-", " ").replaceFirstChar { it.uppercase() },
-                        streamUrl = "$BASE/pt/serie/$slug/episodio-1",
-                        logoUrl = capa(slug),
-                        tipo = "DRAMA",
-                        categoria = "Dramaflix"
-                    )
-                }
-            }.awaitAll()
-        }
-    }
 
     // ---------------- Stream ----------------
 

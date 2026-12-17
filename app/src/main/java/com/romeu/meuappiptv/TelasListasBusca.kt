@@ -92,7 +92,7 @@ fun LayoutDeSubItens(nomeDaPasta: String, itens: List<MidiaItem>, ehTelevisao: B
         }
         Spacer(modifier = Modifier.height(16.dp))
         LazyVerticalGrid(columns = GridCells.Fixed(colunas), modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(filtrados, key = { it.id }) { item -> CardRender(item, favoritosIds.contains(item.id), { onCardClick(item) }, { onToggleFavorito(item) }, ehTelevisao) }
+            items(filtrados, key = { it.id }, contentType = { "poster" }) { item -> CardRender(item, favoritosIds.contains(item.id), { onCardClick(item) }, { onToggleFavorito(item) }, ehTelevisao) }
         }
     }
 }
@@ -295,7 +295,7 @@ fun TelaListaTV(
                                     verticalArrangement = Arrangement.spacedBy(14.dp),
                                     modifier = Modifier.fillMaxSize()
                                 ) {
-                                    items(itensDaCategoria) { item ->
+                                    items(itensDaCategoria, contentType = { "poster" }) { item ->
                                         val isFocused = itemFocado?.id == item.id
                                         // P1 (plano youcine): foco ANIMADO (era pulo seco 1.055)
                                         val escalaFoco by animateFloatAsState(
@@ -425,7 +425,7 @@ fun TelaListaTV(
                             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = AmbarPrimario)
                         } else {
                             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                                items(itensDaCategoria) { item ->
+                                items(itensDaCategoria, contentType = { "poster" }) { item ->
                                     val isFocused = itemFocado?.id == item.id
                                     val progItem = if (abaAtiva == 1) remember(item.id, epgData) { IPTVEngine.resolverProgramacao(epgData, item.tvgId, item.nome) } else null
                                     val aoVivo = progItem != null && obterProgramaAtual(progItem).first != null

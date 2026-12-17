@@ -180,20 +180,6 @@ object JogosApi {
     fun cooldownRestanteMs(prefs: SharedPreferences, agora: Long = System.currentTimeMillis()): Long =
         (prefs.getLong(PREF_LAST_MANUAL_MS, 0L) + COOLDOWN_MANUAL_MS - agora).coerceAtLeast(0L)
 
-    /** Linha de status p/ Configurações: "Atualizado hoje às HH:mm" / "ontem" / data. */
-    fun textoUltimaAtualizacao(ts: Long): String {
-        if (ts <= 0L) return "Nunca atualizado"
-        val inicioHoje = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-        val fmtHm = SimpleDateFormat("HH:mm", Locale.getDefault())
-        return when {
-            ts >= inicioHoje -> "Atualizado hoje às ${fmtHm.format(Date(ts))}"
-            ts >= inicioHoje - 24 * 60 * 60_000L -> "Atualizado ontem às ${fmtHm.format(Date(ts))}"
-            else -> "Atualizado em ${SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", Locale.getDefault()).format(Date(ts))}"
-        }
-    }
 
     // ==================== serialização (prefs) ====================
 

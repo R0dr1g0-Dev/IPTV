@@ -112,7 +112,7 @@ fun TelaDramaflix(db: AppDatabase, scraper: DramaflixScraper, onDramaClick: (Dra
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.Yellow) }
         } else {
             LazyVerticalGrid(columns = GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(dramas) { item ->
+                items(dramas, contentType = { "poster" }) { item ->
                     Column(modifier = Modifier.clickable { onDramaClick(item) }) {
                         AsyncImage(model = item.thumbUrl, contentDescription = null, modifier = Modifier.height(150.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                         Text(item.title, color = TextoPrincipal, fontSize = 10.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)

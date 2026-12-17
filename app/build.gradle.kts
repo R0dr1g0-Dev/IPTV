@@ -112,7 +112,6 @@ dependencies {
     implementation(libs.jsoup)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
-    implementation(libs.litert.api)
     ksp(libs.androidx.room.compiler)
 
     // Firebase (Auth + Firestore — T1: login Apps Script → Firebase)
