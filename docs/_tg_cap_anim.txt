@@ -1,0 +1,1 @@
+@Drael: <b>animação do RomiPlay</b> — o botão play pulsa no centro, sai voando e <b>vira o "a" do nome</b>, enquanto o nome <b>se estende a partir dele</b> (GIF em loop). Essa é a opção 3 em movimento. Se aprovar, eu uso como <b>splash/intro do app</b> (abertura antes da home) e no topo do site. Quer o GIF em outro tamanho/velocidade? Fala que eu regenero.

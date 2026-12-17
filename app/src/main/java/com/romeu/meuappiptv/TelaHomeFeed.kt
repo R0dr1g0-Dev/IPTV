@@ -477,7 +477,7 @@ fun TelaHome(
                                             .width(if (i == paginaHero) 18.dp else 6.dp)
                                             .height(6.dp)
                                             .clip(RoundedCornerShape(3.dp))
-                                            .background(if (i == pagerState.currentPage) AmbarPrimario else Color.White.copy(alpha = 0.4f))
+                                            .background(if (i == pagerState.currentPage) AmbarPrimario else Color.White.copy(alpha = 0.55f))
                                     )
                                 }
                             }
@@ -806,7 +806,7 @@ fun CardTop10(posicao: Int, slide: HeroSlide, onClique: () -> Unit) {
                     fontSize = 140.sp,
                     fontWeight = FontWeight.Black,
                     color = AmbarPrimario.copy(alpha = 0.95f),
-                    shadow = Shadow(color = Color.Black.copy(alpha = 0.5f), blurRadius = 8f, offset = Offset(2f, 3f))
+                    shadow = Shadow.None
                 ),
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp)
             )

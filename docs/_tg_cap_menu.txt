@@ -1,0 +1,10 @@
+@Drael: logo deixado quieto ✓. Sobre o <b>menu fluido</b> — o GIF é uma demo do que eu Proporia (pílula desliza com spring + ícone dá "pop" no clique + conteúdo entra deslizando/cascata). Ideias na ordem:
+
+1. <b>Indicador deslizante</b> — a pílula/underline desliza entre as abas com mola; o ícone do clique dá um pop (escala) + vibração leve.
+2. <b>Transição direcional</b> — a tela entra deslizando/fade na direção da aba (~250 ms), acabando com o corte seco.
+3. <b>Zoom do ponto do clique</b> — a tela nova se expande de onde você tocou (container transform): efeito uau.
+4. <b>Spring no press</b> — cards encolhem 0.96 ao toque e voltam com mola: o app inteiro parece vivo.
+5. <b>Entrada em cascata</b> — os cards do home chegam escalonados (stagger), um atrás do outro.
+6. <b>Glow + ripple</b> na aba ativa.
+
+Meu voto: <b>1 + 2 + 3</b> juntos (no Compose: AnimatedContent + spring + haptic — dá pra fazer tudo). Qual(is) você quer?

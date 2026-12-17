@@ -1,6 +1,13 @@
 package com.romeu.meuappiptv
 
 import android.content.SharedPreferences
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.BorderStroke
@@ -254,7 +261,7 @@ fun TelaDescobrir(
                     ) {
                         Column(Modifier.padding(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("🔑 Tokens APIShort", color = TextoPrincipal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("Tokens APIShort", color = TextoPrincipal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(8.dp))
                                 IconButton(onClick = { mostrarTokensDramas = false }, modifier = Modifier.size(22.dp)) {
                                     Icon(Icons.Default.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
@@ -339,6 +346,7 @@ fun BarraNavegacaoFlutuante(abaAtiva: Int, aoMudarAba: (Int) -> Unit, mostrarKid
         add(Triple(Icons.Filled.SportsSoccer, "Jogos", 3))
         add(Triple(Icons.Filled.Person, "Perfil", 4))
     }
+    val haptic = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -350,8 +358,14 @@ fun BarraNavegacaoFlutuante(abaAtiva: Int, aoMudarAba: (Int) -> Unit, mostrarKid
     ) {
         itens.forEach { (icone, label, idx) ->
             val ativo = abaAtiva == idx
+            // T-UI: clique fluido — cor anima, ícone dá "pop" com mola, vibração leve
+            val corBg = animateFloatAsState(if (ativo) 1f else 0f, tween(240), label = "navBg")
+            val popIcon = animateFloatAsState(if (ativo) 1.15f else 1f, spring(dampingRatio = 0.55f, stiffness = 500f), label = "navPop")
             Box(
-                modifier = Modifier.weight(1f).fillMaxHeight().clickable { aoMudarAba(idx) },
+                modifier = Modifier.weight(1f).fillMaxHeight().clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    aoMudarAba(idx)
+                },
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -359,10 +373,10 @@ fun BarraNavegacaoFlutuante(abaAtiva: Int, aoMudarAba: (Int) -> Unit, mostrarKid
                     verticalArrangement = Arrangement.Center,
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
-                        .background(if (ativo) AmbarPrimario else Color.Transparent)
+                        .background(lerp(Color.Transparent, AmbarPrimario, corBg.value))
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
-                    Icon(icone, contentDescription = label, tint = if (ativo) TextoSobreAmbar else TextoSuave, modifier = Modifier.size(16.dp))
+                    Icon(icone, contentDescription = label, tint = if (ativo) TextoSobreAmbar else TextoSuave, modifier = Modifier.size(16.dp).graphicsLayer { scaleX = popIcon.value; scaleY = popIcon.value })
                     Spacer(Modifier.height(2.dp))
                     Text(
                         label,

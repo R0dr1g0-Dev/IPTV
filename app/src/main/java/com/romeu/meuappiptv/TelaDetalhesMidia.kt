@@ -497,7 +497,7 @@ fun TelaDeDetalhesMidia(
 fun TituloSecaoDetalhes(texto: String) {
     Text(
         texto.uppercase(Locale.ROOT),
-        color = TextoPrincipal.copy(alpha = 0.55f),
+        color = TextoPrincipal.copy(alpha = 0.72f),
         fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp,
         modifier = Modifier.fillMaxWidth()
     )
@@ -928,7 +928,7 @@ fun TelaDeDetalhesMidiaMobile(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(temp, color = AmbarClaro, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                            Text("${eps.size} episódios", color = TextoPrincipal.copy(alpha = 0.4f), fontSize = 11.sp)
+                            Text("${eps.size} episódios", color = TextoPrincipal.copy(alpha = 0.66f), fontSize = 11.sp)
                             Spacer(Modifier.width(8.dp))
                             Text(if (temporadaAberta == temp) "▼" else "▶", color = Color.Gray, fontSize = 11.sp)
                         }
@@ -961,7 +961,7 @@ fun TelaDeDetalhesMidiaMobile(
                                         }
                                         if (visto) {
                                             Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
-                                                Text("✔", color = Color.Green, fontSize = 20.sp)
+                                                Icon(Icons.Filled.Check, contentDescription = "Assistido", tint = Color(0xFF66BB6A), modifier = Modifier.size(20.dp))
                                             }
                                         }
                                     }

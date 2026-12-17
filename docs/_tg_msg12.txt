@@ -1,0 +1,29 @@
+<b>10 piores problemas de UI (tela por tela)</b> — e o que precisa ser corrigido em cada um:
+
+<b>1. Tela da IA (Luzia/Adrian) + Perfil</b> — roxo em botão, avatar e brilho = "cara de IA" contra a marca preto/branco/âmbar. Corrigir: tokens âmbar no lugar do roxo (nomes mantidos, zero risco).
+
+<b>2. Botões (global)</b> — gradiente âmbar→âmbar, genérico de template. Corrigir: cor chapada + ripple (mais premium, menos template).
+
+<b>3. Navegação inferior (celular)</b> — clique seco: a pílula âmbar troca no instante. Corrigir: cor animada (240ms) + pop do ícone com mola + vibração leve.
+
+<b>4. Troca de abas (todas as telas)</b> — conteúdo troca seco, sem direção. Corrigir: slide+fade direcional com spring amortecido (elástico suave, sem exagero).
+
+<b>5. Detalhes da mídia / player / perfil aleatório</b> — texto com alpha 0.4–0.55 sobre preto ("38 episódios", horários do EPG, legendas) reprova AA. Corrigir: subir para 0.66–0.72.
+
+<b>6. Emojis no lugar de ícones (global)</b> — 🔊 DUBLADO, 🧒 Espaço Kids, 🔑 Tokens, 💛/🕘 nos estados vazios. Corrigir: texto limpo + glifos tipográficos (★, ↺).
+
+<b>7. Perfil aleatório</b> — sombra roxa no card da IA. Corrigir: sombra âmbar (seguindo a marca).
+
+<b>8. Detalhes da mídia</b> — "✔" desenhado como texto, fora da grade de ícones do app. Corrigir: ícone Material Check.
+
+<b>9. Home (carrossel) + listas</b> — dot do pager branco 0.4 e borda de card 0.3, quase invisíveis no preto. Corrigir: 0.55 e 0.45.
+
+<b>10. Home</b> — sombra de texto no número gigante 140sp (sombras repetidas espalhadas). Corrigir: remover; hierarquia por tamanho/cor, não por sombra.
+
+<b>Na lista e ainda sem aplicar (espera seu ok):</b>
+11. Padronizar espaçamento: bordas de tela 16dp, gaps em escala 8/12/16.
+12. Hierarquia tipográfica fixa: título/subtítulo/corpo/legenda com os mesmos tamanhos em todas as telas (máx 2 fontes).
+13. Densidade e grade: mesmos tamanhos de ícone e de botão em todas as telas.
+14. 1 elemento principal por tela: reducing cards/bordas repetidos em Detalhes e Perfil.
+
+Obs: os 10 primeiros já estão no código e buildando, <b>sem commit</b> — aguarda seu ok para commit/push. Os itens 11–14 só rodam quando você mandar.

@@ -1,0 +1,1 @@
+@Drael: <b>RomiFLIX na prática</b> — layout da home com o que eu sei do app: busca-gaveta (B4), hero do drama em cartaz, rails Populares/Dramas, nav de 5 abas, paleta oficial (#0F0F13 + #F5A623). O <b>FLIX</b> âmbar casa com a Dramaflix — família de marcas.

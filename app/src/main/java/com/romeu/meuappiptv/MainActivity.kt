@@ -2,6 +2,13 @@
 package com.romeu.meuappiptv
 
 import android.Manifest
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedContent
 import android.app.DownloadManager
 import android.content.BroadcastReceiver
 import android.content.Intent
@@ -1535,7 +1542,18 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                                 // T21 — fundo da home repaginada na TV (antes só o mobile tinha)
                                 // T41 (T34-Média): modo LEVE na box 2 GB → fundo chapado (sem gradiente)
                                 if (abaAtiva == 0 && !com.romeu.meuappiptv.data.PerfilDispositivo.ehLeve) FundoGradienteNoite(Modifier.fillMaxSize())
-                                when(abaAtiva) {
+                                AnimatedContent(
+                targetState = abaAtiva,
+                label = "conteudoAbas",
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1f else -1f
+                    ContentTransform(
+                        targetContentEnter = fadeIn(tween(220)) + slideInHorizontally(spring(dampingRatio = 0.92f, stiffness = 320f)) { (it * 0.07f * dir).toInt() },
+                        initialContentExit = fadeOut(tween(150)) + slideOutHorizontally(spring(dampingRatio = 0.92f, stiffness = 320f)) { (-it * 0.05f * dir).toInt() }
+                    )
+                },
+            ) { abaTela ->
+                when (abaTela) {
                                     0 -> TelaHome(
                                         engine = engine,
                                         populares = popularesHome,
@@ -1631,7 +1649,8 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                                             )
                                         }
                                     }
-                                }
+                                            }
+            }
                                 // T21 — cabeçalho fixo da home repaginada na TV (barra + busca IA), igual ao mobile
                                 if (abaAtiva == 0) {
                                     CabeçalhoHome(
@@ -1653,7 +1672,18 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 // 🎨 T8 Phase 1 — gradiente da paleta atrás do conteúdo das abas
                                 FundoGradienteNoite(Modifier.fillMaxSize())
-                                when(abaAtiva) {
+                                AnimatedContent(
+                targetState = abaAtiva,
+                label = "conteudoAbas",
+                transitionSpec = {
+                    val dir = if (targetState > initialState) 1f else -1f
+                    ContentTransform(
+                        targetContentEnter = fadeIn(tween(220)) + slideInHorizontally(spring(dampingRatio = 0.92f, stiffness = 320f)) { (it * 0.07f * dir).toInt() },
+                        initialContentExit = fadeOut(tween(150)) + slideOutHorizontally(spring(dampingRatio = 0.92f, stiffness = 320f)) { (-it * 0.05f * dir).toInt() }
+                    )
+                },
+            ) { abaTela ->
+                when (abaTela) {
                                     0 -> TelaHome(
                                         engine = engine,
                                         populares = popularesHome,
@@ -1757,7 +1787,8 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                                             )
                                         }
                                     }
-                                }
+                                            }
+            }
                                 // 🎨 T8 P2 — cabeçalho fixo: barra + chips colados; o feed rola por baixo
                                 if (abaAtiva == 0) {
                                     CabeçalhoHome(
@@ -2335,7 +2366,7 @@ fun ConteudoKids(
     ) {
         item(key = "hdr") {
             Column(Modifier.padding(top = 4.dp)) {
-                Text("🧒 Espaço Kids", color = TextoPrincipal, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Espaço Kids", color = TextoPrincipal, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
                     "${canaisKids.size + vodKids.size} títulos infantis para a criançada",
                     color = TextoSuave, fontSize = 12.sp

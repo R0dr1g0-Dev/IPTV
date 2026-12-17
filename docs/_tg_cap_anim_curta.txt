@@ -1,0 +1,1 @@
+@Drael: <b>versão curta</b> (~1,3 segundo): o play aparece, já sai voando e vira o "a" do nome — sem o pulso demorado. Loop igual. Essa é a que vale como <b>splash do app</b> (abertura rápida antes da home). Se essa estiver boa, fecho o branding: label, ícone 512, Tizen e site.

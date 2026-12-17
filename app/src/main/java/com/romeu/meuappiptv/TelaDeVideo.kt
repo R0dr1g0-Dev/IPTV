@@ -731,7 +731,7 @@ fun TelaDeVideoInterno(
                                             .padding(horizontal = 8.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("${p.inicio} – ${p.fim}", color = if (ehAtual) AmbarClaro else Color.White.copy(alpha = 0.55f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(88.dp))
+                                        Text("${p.inicio} – ${p.fim}", color = if (ehAtual) AmbarClaro else Color.White.copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(88.dp))
                                         Spacer(Modifier.width(8.dp))
                                         Text(p.titulo, color = if (ehAtual) Color.White else Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = if (ehAtual) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                                         if (ehAtual) {

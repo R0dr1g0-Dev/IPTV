@@ -611,7 +611,7 @@ fun TelaListaTV(
                                 listOf("SET Assistir", "VOL+ Favorito", "VOL- Info").forEach { hint ->
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Box(
-                                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, Color.White.copy(alpha = 0.3f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
+                                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(hint.split(" ")[0], color = TextoSuave, fontSize = 9.sp, fontWeight = FontWeight.Medium)
                                         }

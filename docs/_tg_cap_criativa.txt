@@ -1,0 +1,8 @@
+@Drael: <b>pegada criativa, do seu jeito</b> — quatro truques de letra, estilo YouCine/Amazon. Dá pra <b>MISTURAR</b> (ex: 1+4 = o vira TV E o ponto do i vira play; ou 3+1 = a da Play vira botão E o o vira TV):
+
+1. <b>RomiFlix</b> — o "o" é uma <b>mini TV com play</b> e o ponto do "i" é <b>sinal de antena</b> (canal ao vivo!).
+2. <b>RomiFlix</b> — "R" com <b>recorte negativo</b>: o triângulo do play é o ESPAÇO que falta na perna do R (style Amazon).
+3. <b>RomiPlay</b> — o "a" da Play <b>é um botão de play</b> (PL▶Y).
+4. <b>RomiPlay</b> — o ponto do "i" <b>é um play</b> ▶.
+
+Qual (ou qual combinação, ex: "1+4")? Aí eu refino: versão app-ícone (512), label, Tizen e site — tudo aplicado.

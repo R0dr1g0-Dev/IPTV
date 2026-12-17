@@ -1,3 +1,8 @@
+## 17/12 — auditoria de UI (time de design)
+- 10 piores problemas listados no TG (msg 66); fixes aplicados no codigo (sem pedido de reversao): roxo IA -> ambar, botoes chapados, nav com cor animada + pop + haptic, abas com AnimatedContent slide+fade, contraste AA (alpha 0.4/0.55 -> 0.66-0.72), emojis -> icones limpos, sombras roxas/orfas removidas, dot/borda branca legivel.
+- Pendente ok dele: itens 11-14 (spacing 16dp/8-12-16, hierarquia tipografica, grade de icones/botoes, 1 elemento principal por tela) + commit/push.
+- Comparativo renderizado (docs/ui_cmp_antes_depois.png, make_cmp_ui.py) — celular sem internet, app fica no spinner.
+
 # MeuAppIPTV — Checkpoint de Progresso (retomável)
 
 > ## 🛠️ T-LOTE 17/12 (2) · B4 + PAINEL VENDEDOR + RELEASE 1.3.0 + avisa.sh (17/12)

@@ -209,7 +209,7 @@ fun CardDescobrir(item: MidiaItem, isFavorito: Boolean, onClick: () -> Unit, onL
                         .background(AmbarPrimario, RoundedCornerShape(4.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("🔊 DUBLADO", color = Color.Black, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                    Text("DUBLADO", color = Color.Black, fontSize = 8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
                 }
             } else if (item.tipo == "DRAMA") {
                 // T17-F1 — selo LEG (legendado) em cinza, mesmo canto

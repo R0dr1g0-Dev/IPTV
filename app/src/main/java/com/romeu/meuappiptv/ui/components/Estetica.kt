@@ -162,7 +162,7 @@ fun LogoMeuIPTV(modifier: Modifier = Modifier, tamanhoMark: Dp = 40.dp, tamanhoT
         Box(
             modifier = Modifier.size(tamanhoMark)
                 .clip(RoundedCornerShape(tamanhoMark * 0.28f))
-                .background(Brush.verticalGradient(listOf(AmbarPrimario, AmbarGradiente))),
+                .background(AmbarPrimario),
             contentAlignment = Alignment.Center
         ) {
             Text("▶", color = TextoSobreAmbar, fontSize = (tamanhoMark.value * 0.42f).sp, fontWeight = FontWeight.Bold)
@@ -187,7 +187,7 @@ fun BotaoPillGradiente(texto: String, onClick: () -> Unit, modifier: Modifier = 
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(Brush.linearGradient(listOf(AmbarPrimario, AmbarGradiente)))
+            .background(AmbarPrimario)
             .clickable(enabled = !carregando, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

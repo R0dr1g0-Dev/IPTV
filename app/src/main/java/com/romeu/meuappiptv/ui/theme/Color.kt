@@ -29,9 +29,11 @@ val AmbarEscuro = Color(0xFF9A6206)         // estados profundos / gradientes
 val AmbarClaro = Color(0xFFFFD469)          // destaques e brilhos âmbar
 
 // --- Roxo (identidade da IA / premium) ------------------------------
-val RoxoIA = Color(0xFF8B5CF6)              // botões e destaques da IA
-val RoxoIAEscuro = Color(0xFF6D4AE0)        // gradiente roxo
-val RoxoIAClaro = Color(0xFFA78BFA)         // texto/brilho roxo claro
+// T-UI (auditoria 17/12): marca é PRETO/BRANCO/ÂMBAR — o "roxo da IA" virou âmbar.
+// Nomes mantidos p/ não quebrar as telas da IA; valores agora seguem a marca.
+val RoxoIA: Color get() = AmbarPrimario
+val RoxoIAEscuro: Color get() = AmbarEscuro
+val RoxoIAClaro: Color get() = AmbarClaro
 
 // --- Textos sobre âmbar ----------------------------------------------
 // T33 — --text-on-accent por paleta.

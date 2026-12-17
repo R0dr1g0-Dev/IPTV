@@ -136,7 +136,7 @@ fun TelaPerfil(
         when (overlay) {
             "favoritos" -> TelaListaPerfil(
                 titulo = "Meus Favoritos",
-                iconeVazio = "💛",
+                iconeVazio = "★",
                 itens = favoritosItens,
                 msgVazia = "Você ainda não favoritou nada.",
                 onBack = { overlay = null },
@@ -144,7 +144,7 @@ fun TelaPerfil(
             )
             "historico" -> TelaListaPerfil(
                 titulo = "Histórico",
-                iconeVazio = "🕘",
+                iconeVazio = "↺",
                 itens = historicoUnico,
                 msgVazia = "Seus títulos assistidos aparecem aqui.",
                 onBack = { overlay = null },
@@ -371,7 +371,7 @@ fun TelaAleatorio(
                     }
                     Text(
                         "Deixe o destino escolher seu próximo título",
-                        color = TextoPrincipal.copy(alpha = 0.55f), fontSize = 12.5.sp,
+                        color = TextoPrincipal.copy(alpha = 0.72f), fontSize = 12.5.sp,
                         modifier = Modifier.padding(top = 2.dp)
                     )
 
