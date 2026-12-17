@@ -33,18 +33,22 @@ async function poll() {
       let midia = null;
       if (m.photo) midia = { kind: 'foto', id: m.photo[m.photo.length - 1].file_id, ext: 'jpg' };
       else if (m.video) midia = { kind: 'video', id: m.video.file_id, ext: 'mp4' };
+      else if (m.video_note) midia = { kind: 'video_note', id: m.video_note.file_id, ext: 'mp4' };
       else if (m.animation) midia = { kind: 'gif', id: m.animation.file_id, ext: 'mp4' };
+      else if (m.sticker) midia = { kind: 'sticker', id: m.sticker.file_id, ext: 'webp' };
+      else if (m.voice || m.audio || m.voice_note) midia = { kind: 'audio', id: (m.voice || m.audio || m.voice_note).file_id, ext: 'ogg' };
       else if (m.document) midia = { kind: 'doc', id: m.document.file_id, ext: (m.document.file_name || 'bin').split('.').pop() };
       if (midia) {
         try {
           const g = await (await fetch(`${api('getFile')}?file_id=${midia.id}`)).json();
+          if (!g.ok) throw new Error(g.description || 'getFile falhou');
           const fp = g.result.file_path;
           const buf = Buffer.from(await (await fetch(`https://api.telegram.org/file/bot${TOKEN}/${fp}`)).arrayBuffer());
           const out = `${TMPDIR}tg_${midia.kind}_${midia.id.slice(-10)}.${midia.ext}`;
           fs.writeFileSync(out, buf);
           console.log(`TG> [${midia.kind}] ${out}${txt ? ' · ' + txt : ''}`);
           continue;
-        } catch { /* cai no texto abaixo */ }
+        } catch (e) { console.log(`TG> [midia-ERRO ${e.message}] ${txt}`); }
       }
       console.log(`TG> ${txt || '[midia/sem texto]'}`);
     }
