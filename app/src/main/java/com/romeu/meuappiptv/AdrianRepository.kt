@@ -32,6 +32,11 @@ class AdrianRepository(
         /** T23 P5 — Rodrigo 06/12: "desative o drael como ia temporariamente".
          *  A aba IA roda na LUZIA (/api/poc/stream via WebView); religar Drael = true. */
         private const val DRAEL_IA_ATIVO = false
+
+        /** B3 (17/12) — TVBox: a WebView da box não roda o site da Luzia, então o
+         *  MainActivity liga isto na TV e o Drael (API direta, OkHttp) vira a IA
+         *  principal — sem WebView, sem Luzia. */
+        var forcarDrael = false
         private val MEDIA_JSON = "application/json; charset=utf-8".toMediaType()
         private const val LIMITE_SIMILITUDE = 0.85
     }
@@ -157,7 +162,8 @@ class AdrianRepository(
         // RESGATE: se as três rotas da Luzia falharem, ele responde (os dois trabalham
         // juntos na prática). Religá-lo como principal = DRAEL_IA_ATIVO true.
         var luziaFalhou = false
-        val wvIA = luziaWebView
+        // B3 (17/12) — forcarDrael (TVBox): nem tenta a Luzia, Drael já responde abaixo
+        val wvIA = if (forcarDrael) null else luziaWebView
         if (wvIA != null) {
             // (1) fetch rápido do /api/poc/stream DENTRO da página — medido em ~3 s
             // no Xiaomi (06/12); o caminho ?prompt= custava 31 s e veio DEPOIS.
@@ -450,7 +456,7 @@ class AdrianRepository(
         // T23 P5 — LUZIA PRIMEIRO via API do site (/api/poc/stream, fetch DENTRO da WebView:
         // herda cookies+Turnstile; SSE content_delta). Drael OFF temporariamente
         // (pedido Rodrigo 06/12 — precisa testar a Luzia); religar = DRAEL_IA_ATIVO true.
-        val wv = luziaWebView
+        val wv = if (forcarDrael) null else luziaWebView
         if (wv != null) {
             val t0 = System.currentTimeMillis()
             val bruto = runCatching { callLuziaViaApi(wv, query) }.getOrNull()
@@ -462,7 +468,7 @@ class AdrianRepository(
             }
             android.util.Log.w("LuziaLog", "Luzia não respondeu em ${ms}ms")
         }
-        if (DRAEL_IA_ATIVO) {
+        if (DRAEL_IA_ATIVO || forcarDrael) {
             val viaDrael = callDrael(query, onItem)
             if (!viaDrael.isNullOrBlank()) {
                 processStructuredResponse(viaDrael, onResult)

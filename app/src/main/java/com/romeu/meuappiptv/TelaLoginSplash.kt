@@ -172,6 +172,14 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
                 val nomeReal = snapshot.getString("nome").orEmpty()
                 val emailReal = result.user?.email.orEmpty()
 
+                // B1 (17/12) — plano vencido NÃO entra no app (renova no admin)
+                if (!com.romeu.meuappiptv.data.PlanoVigente.ehVigente(expiracao)) {
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
+                        errorMessage = "Plano vencido em \$expiracao — renove com o admin para entrar."
+                    }
+                    return@launch
+                }
+
                 if (iptvUser.isEmpty() || iptvPass.isEmpty()) {
                     kotlinx.coroutines.withContext(Dispatchers.Main) {
                         errorMessage = "Conta sem dados IPTV — fale com o admin."
@@ -326,6 +334,70 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
 
             Text("Acesso seguro · MeuAppIPTV", color = TextoSuave, fontSize = 11.sp)
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// B1 (plano 17/12) — "quando vencido, não deve permitir entrar":
+// tela-state "vencido" do MainActivity cai aqui em vez de splash/home.
+// ─────────────────────────────────────────────────────────────
+@Composable
+fun TelaVencido(
+    dataExpiracao: String,
+    nomeReal: String,
+    onTentarDeNovo: () -> Unit,
+    onTrocarConta: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        FundoGradienteNoite(Modifier.fillMaxSize())
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(CircleShape)
+                    .background(AmbarPrimario.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LockClock,
+                    contentDescription = null,
+                    tint = AmbarPrimario,
+                    modifier = Modifier.size(40.dp),
+                )
+            }
+            Spacer(Modifier.height(22.dp))
+            Text("Plano vencido", color = AmbarPrimario, fontSize = 26.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            if (nomeReal.isNotBlank()) {
+                Text(nomeReal, color = Color.White, fontSize = 15.sp)
+                Spacer(Modifier.height(4.dp))
+            }
+            Text(
+                if (dataExpiracao.isNotBlank()) "O acesso desta conta venceu em $dataExpiracao." else "O acesso desta conta venceu.",
+                color = TextoSuave, fontSize = 13.sp,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text("Peça a renovação ao admin e tente de novo.", color = TextoSuave, fontSize = 13.sp)
+            Spacer(Modifier.height(30.dp))
+            BotaoPillGradiente(
+                texto = "TENTAR DE NOVO",
+                carregando = false,
+                onClick = onTentarDeNovo,
+                modifier = Modifier
+                    .width(300.dp)
+                    .efeitoFocoUniversal(onClick = onTentarDeNovo),
+            )
+            Spacer(Modifier.height(14.dp))
+            TextButton(onClick = onTrocarConta) {
+                Text("Entrar com outra conta", color = AmbarClaro, fontSize = 13.sp)
+            }
         }
     }
 }

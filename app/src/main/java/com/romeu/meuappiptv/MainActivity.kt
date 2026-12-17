@@ -462,7 +462,8 @@ fun AppPrincipalLayout(engine: IPTVEngine, feedbackNumero: String, db: AppDataba
     // Task IA: WebView Persistente e Repositório Elevado
     val adrianRepository = remember { AdrianRepository(context, engine, db) }
     // Aquece a API do Drael em 2º plano (fallback caso Luzia falhe)
-    LaunchedEffect(adrianRepository) { adrianRepository.aquecerDrael() }
+    // B3 (17/12) — na TV a Luzia (WebView) fica de fora: Drael API direta é a IA
+    LaunchedEffect(adrianRepository) { AdrianRepository.forcarDrael = ehTelevisao; adrianRepository.aquecerDrael() }
 
     var webViewLuzia by remember { mutableStateOf<android.webkit.WebView?>(null) }
     var scriptInjetado by remember { mutableStateOf(false) }
@@ -483,7 +484,7 @@ fun AppPrincipalLayout(engine: IPTVEngine, feedbackNumero: String, db: AppDataba
     var nomeReal by remember { mutableStateOf(prefs.getString("NOME_REAL", "") ?: "") }
     var emailReal by remember { mutableStateOf(prefs.getString("EMAIL_REAL", "") ?: "") }
 
-    var telaEstado by remember { mutableStateOf(if (userLogado.isEmpty() || passLogada.isEmpty()) "login" else "splash") }
+    var telaEstado by remember { mutableStateOf(if (userLogado.isEmpty() || passLogada.isEmpty()) "login" else if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(prefs.getString("EXPIRACAO", "") ?: "")) "splash" else "vencido") }
     var midiaSelecionada by remember { mutableStateOf<MidiaItem?>(null) }
     // T23 — programa que a EPG cruzou com cada jogo (canal.id → ProgramaEPG): quando
     // Rodrigo abre um canal pela aba Jogos, o player usa isto como fallback de "AGORA"
@@ -515,7 +516,9 @@ fun AppPrincipalLayout(engine: IPTVEngine, feedbackNumero: String, db: AppDataba
 
     // Inicialização da WebView do AdrIAn (Persistente)
     // Ela é criada apenas uma vez e mantida em cache para não perder o contexto
-    if (webViewLuzia == null) {
+    // B3+F2 (17/12) — na TV NÃO criamos a WebView da Luzia: o Chromium da box não
+    // roda o site (IA morria) e ela ainda queimava RAM/CPU em segundo plano.
+    if (webViewLuzia == null && !ehTelevisao) {
         AndroidView(
             factory = { ctx ->
                 val wv = android.webkit.WebView(ctx)
@@ -1338,8 +1341,21 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                 com.romeu.meuappiptv.data.PerfilFirestore.emailUsuario = email
                 // T18 — sem perfil completo no Firestore → mostra o questionário pós-login
                 mostrarQuestionario = !perfilCompleto
-                telaEstado = "splash"
+                // B1 — login de conta vencida cai na tela "vencido" (rede de segurança)
+                telaEstado = if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(exp)) "splash" else "vencido"
             }
+            "vencido" -> TelaVencido(
+                dataExpiracao = dataExpiracao,
+                nomeReal = nomeReal,
+                onTentarDeNovo = {
+                    if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(dataExpiracao)) {
+                        telaEstado = "splash"
+                    } else {
+                        android.widget.Toast.makeText(context, "Ainda vencido — renove com o admin.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                },
+                onTrocarConta = { telaEstado = "login" },
+            )
             "splash" -> TelaSplash(ehTelevisao = ehTelevisao, onVideoEnded = { videoTerminou = true })
             "home" -> {
                 if (pastaAberta != null) {

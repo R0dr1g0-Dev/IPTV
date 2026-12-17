@@ -391,8 +391,10 @@ fun TelaPlayerDrama(
                         }
                     })
                     dramaExoTopo[0] = p
-                    PlayerView(ctx).apply {
+                    playerViewDrama(ctx).apply {
                         player = p
+                        // B2 (17/12) — celular: TextureView (a SurfaceView some dentro
+                        // dos transforms do Compose — tocava som sem vídeo). TV = SurfaceView.
                         setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
                         useController = true
                         controllerShowTimeoutMs = 3000
@@ -545,8 +547,9 @@ fun PaginaEpPlayerDrama(
                 }
             })
             exoPorEp[numero] = p
-            PlayerView(ctx).apply {
+            playerViewDrama(ctx).apply {
                 player = p
+                // B2 (17/12) — igual acima: TextureView no celular no modo reels
                 setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
                 useController = true
                 controllerShowTimeoutMs = 3000
@@ -643,3 +646,19 @@ fun SecaoEpisodiosDrama(
     Spacer(modifier = Modifier.height(16.dp))
 }
 
+
+/**
+ * B2 (17/12) — PlayerView do drama.
+ * Celular: **TextureView** — a SurfaceView some quando o Compose transforma o
+ * container (VerticalPager das páginas / graphicsLayer do swipe reels) e o drama
+ * tocava SÓ SOM. A TV mantém a SurfaceView (mais leve — F2).
+ */
+internal fun playerViewDrama(ctx: android.content.Context): PlayerView {
+    val ehTv = (ctx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType ==
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    return if (ehTv) {
+        PlayerView(ctx)
+    } else {
+        android.view.LayoutInflater.from(ctx).inflate(R.layout.player_drama_texture, null) as PlayerView
+    }
+}

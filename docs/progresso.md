@@ -1,5 +1,13 @@
 # MeuAppIPTV — Checkpoint de Progresso (retomável)
 
+> ## 🐛 T-BUGS · PLANO 17/12 (B1–B3 EXECUTADOS)
+> Lista do Rodrigo (17/12) organizada em `docs/plano_bugs_1712.md` (F1 bugs · F2 leve na TV · F3 painel vendedor · F4 cast · F5 pendências antigas).
+> - [x] **B1 — vencido NÃO entra**: `data/PlanoVigente.kt` (dd/MM/yyyy, vence HOJE = vigente; vazio = vigente) · login bloqueia com "Plano vencido em …" · boot com prefs vencidas cai no estado novo `"vencido"` → `TelaVencido` (tenta de novo / outra conta) em vez de splash/home. Splash nem carrega M3U quando vencido.
+> - [x] **B2 — dramas**: (a) **web** `#player` z-index 50→**58** (drama abria ATRÁS do `#detalhe` z=55; filmes/séries fechavam o detalhe antes, dramas não) + cache-bust `?v=t417` + **.wgt regenerado (373 KB)**; (b) **celular só som**: SurfaceView some dentro dos transforms do Compose (VerticalPager / graphicsLayer do swipe reels) → `playerViewDrama()` usa **TextureView** (`res/layout/player_drama_texture.xml`, `app:surface_type="texture_view"`) SÓ no celular — TV mantém SurfaceView (F2 leve).
+> - [x] **B3 — IA na TVBox**: `AdrianRepository.forcarDrael` (companion) — na TV a WebView da Luzia **nem é criada** (Chromium da box não roda o site + queimava RAM — ajuda o F2) e o **Drael API direta vira a IA principal** (os 2 caminhos de consulta + callGeminiFallback respeitam a flag). Pegadinha K2: atribuir via `AdrianRepository.forcarDrael`, não via instância.
+> - [ ] **B4 teclado lateral** · **F3 painel vendedor**: aguardando resposta do Rodrigo (perguntas no plano).
+> - ⏳ Validação em aparelho: Xiaomi (drama som→vídeo, IA via Drael) e TVBox (IA, vencido). Build: `compileDebugKotlin` ✅ em todos os passos.
+>
 > ## 🏗️ T-INFRA · GIT + KEYSTORE + update.json (17/12)
 > Infra pendente do checklist consolidado (itens "git init", "keystore" e "update.json 404") executada.
 > - [x] **Git** — Git for Windows 2.56 via winget (máquina não tinha git); repo inicializado + `.gitignore` completado (`build/` em qualquer nível, `.kotlin/`, `_tmp/`, `.drael/`, `java_pid*.hprof`, `hs_err_pid*.log`, `replay_pid*.log`, node_modules/pycache); commit inicial (247 arquivos); remote `R0dr1g0-Dev/IPTV` — o repo GitHub só tinha update.json (árvore vazia), histórico unido com `--allow-unrelated-histories` e **push OK** (main → origin/main).
