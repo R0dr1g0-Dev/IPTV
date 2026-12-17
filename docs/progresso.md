@@ -7,6 +7,8 @@
 > - [x] main.py: linhas de m3u8 saem **absolutas** (não tokenizadas/singularcdn) p/ o SW buscar direto; m3u.js: revertido o swap singularcdn no `originalDe` (404).
 > - Deploy: `20261217t182112` (index c/ reg. do SW + sw.js 200 verificados). Commits locais → push.
 > - [ ] **Rodrigo testa**: login + canal no https do appspot (1º acesso instala o SW — se não tocar, F5).
+> - [x] **T424 (mesmo dia, print do Rodrigo)**: o 502 do console era o **EPG**: `zed7.top` toma **503 do IP do appspot** (residencial = 200 com 19.7MB!) e o retry sem captura virava 502. Fix: (1) proxy repassa o erro do alvo (503) em vez de 502 + timeout 60s; (2) `proxyFixo` em https manda **zed7/bin2 DIRECTO** — o SW busca com o IP residencial. `?v=t424` · deploy `20261217t182852` · commit `a00ccc7`.
+> - [ ] Rodrigo recarrega (F5) e re-testa: login + EPG + canal.
 > - [ ] Plano B se o SW não bastar: desligar "Always use secure connections" no Chrome dele, ou VM nginx :80-only (http garantido, URL por IP).
 
 > ## 🎉 T422 — ROMI PLAY NO GOOGLE CLOUD: HTTP PURO NO AR (17/12)
