@@ -817,13 +817,4 @@ fun TelaListaPerfil(
     }
 }
 @Composable
-fun PerfilConfigItemModern(titulo: String, subtitulo: String) {
-    Row(modifier = Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(titulo, color = TextoPrincipal, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(subtitulo, color = Color.Gray, fontSize = 12.sp)
-        }
-        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.DarkGray, modifier = Modifier.size(16.dp))
-    }
-}
 

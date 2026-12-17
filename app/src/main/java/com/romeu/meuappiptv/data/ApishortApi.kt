@@ -127,12 +127,6 @@ object RateLimiter {
         return if (lista.isNotEmpty()) lista else CHAVES
     }
 
-    /** Alguma resposta 401 "Invalid or expired code" já apareceu? (UI mostra o card de renovação) */
-    fun expirou(prefs: SharedPreferences): Boolean = !prefs.getString(PREF_EXPIRIO_AT, null).isNullOrEmpty()
-    fun marcarExpiracao(prefs: SharedPreferences) {
-        prefs.edit().putString(PREF_EXPIRIO_AT, diaAtual()).apply()
-        android.util.Log.w("ApishortApi", "CHAVES EXPIRADAS (401) — renovar grátis em Configurações → APIShort")
-    }
 
     /** Aplica chave nova (anel de 1) e zera os contadores do dia. */
     fun aplicarChave(prefs: SharedPreferences, nova: String) {
@@ -144,7 +138,6 @@ object RateLimiter {
         (0..9).forEach { prefs.edit().remove("APISHORT_USADO_$it").apply() }
     }
 
-    private val PREFS_USADO = arrayOf(PREF_PRIMARY_USED, PREF_SECONDARY_USED, PREF_TERTIARY_USED, PREF_EXTRA1_USED, PREF_EXTRA2_USED, PREF_EXTRA3_USED, "APISHORT_EXTRA4_USED")
     private val LABEL = charArrayOf('P', 'S', 'T', '4', '5', '6', '7')
 
     private fun diaAtual(): String =
@@ -256,8 +249,6 @@ object ApishortApi {
         "goodshort", "joyreels", "vigloo"
     )
 
-    /** Plataformas que são clones do ShortMax (mesmo catálogo, mesma code). Só fetch de 1 p/ economia. */
-    private val SHORTMAX_FAMILY = setOf("shortmax", "blinkdrama", "vibeshort", "storyreel", "dramarush")
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -943,17 +934,6 @@ object ApishortApi {
         }.getOrDefault(false)
     }
 
-    /** Grava chave nova no anel local E no Firestore (fonte p/ os outros aparelhos). */
-    suspend fun publicarChave(prefs: SharedPreferences, nova: String) = withContext(Dispatchers.IO) {
-        RateLimiter.aplicarChave(prefs, nova)
-        runCatching {
-            FirebaseFirestore.getInstance().document(DOC_CHAVE).set(
-                hashMapOf("chave" to nova, "atualizadoEmMs" to System.currentTimeMillis()),
-                SetOptions.merge()
-            )
-        }
-        Log.i(TAG, "Chave APIShort renovada e publicada (…${nova.takeLast(6)})")
-    }
 
     /** Avança uma página da plataforma indicada e atualiza o estado de paginação. */
     private suspend fun paginaPlataforma(prefs: SharedPreferences, p: String, est: EstadoPagina): ApishortResult {
@@ -1372,59 +1352,8 @@ object ApishortApi {
         val totalItens: Int,
         val requestsHoje: Int
     ) {
-        fun textoSync(): String {
-            if (ultimoSyncMs <= 0L) return "Nunca sincronizado"
-            val inicioHoje = java.util.Calendar.getInstance().apply {
-                set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
-                set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
-            }.timeInMillis
-            val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
-            return when {
-                ultimoSyncMs >= inicioHoje -> "Sincronizado hoje às ${fmt.format(Date(ultimoSyncMs))}"
-                else -> "Sincronizado em ${SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(ultimoSyncMs))}"
-            }
-        }
     }
 
-    fun getStatus(prefs: SharedPreferences): SyncStatus = SyncStatus(
-        ultimoSyncMs = prefs.getLong(PREF_SYNC_MS, 0L),
-        totalItens = prefs.getInt(PREF_CATALOG_COUNT, 0),
-        requestsHoje = RateLimiter.totalUsado(prefs)
-    )
-}
-
-
-// ============================================================
-// Glue UI -> APIShort: lista/resolve episodios p/ itens "drama_as_*".
-// Substitui o fluxo DirectDramaScraper quando o drama vem da API.
-// ============================================================
-
-private val _epsMemCache = java.util.concurrent.ConcurrentHashMap<String, List<DramaEpisodioHls>>()
-/** Vigloo: contagem de episodios vinda do catalogo (nao existe endpoint de "todos os eps"). */
-private val _contagemEpsCache = java.util.concurrent.ConcurrentHashMap<String, Int>()
-/** T13 #11: caches por plataforma (capítulos ShortWave; maxEps NetShort). */
-private val _capSW = java.util.concurrent.ConcurrentHashMap<String, List<Triple<Int, String, String>>>()
-private val _maxEpsNS = java.util.concurrent.ConcurrentHashMap<String, Int>()
-
-/** Registra a contagem de episodios por midiaId (chamar no sync / carregarMais / load de cache). */
-fun apishortRegistrarContagem(midiaId: String, totalEps: Int) {
-    if (totalEps > 0) _contagemEpsCache[midiaId] = totalEps
-}
-
-// ---------- T16 #12 — TTL dos links: cache PERSISTENTE (prefs) com renovação ANTES de expirar ----------
-// auth_key dos m3u8 dura ~8h (confirmado por Rodrigo: link reproduz dentro do prazo).
-// Estratégia: guarda {ts, eps[]}; <5h usa direto; >=5h regera (margem antes das 8h).
-private const val PREF_EPS_PREFIX = "DRAMA_EPS_"
-private const val TTL_EPS_USAR_MS = 5 * 3600_000L
-
-private fun epsDeJson(arrJson: String): List<DramaEpisodioHls>? = try {
-    val arr = org.json.JSONArray(arrJson)
-    (0 until arr.length()).mapNotNull { i ->
-        val o = arr.getJSONObject(i)
-        val urlsMap = mutableMapOf<String, String>()
-        o.optJSONObject("urls")?.let { u -> u.keys().forEach { k -> urlsMap[k] = u.optString(k) } }
-        if (urlsMap.isEmpty()) null else DramaEpisodioHls(o.optInt("n"), o.optString("t", ""), 0, urlsMap)
-    }.takeIf { it.isNotEmpty() }
 } catch (_: Exception) { null }
 
 private fun lerEpsDisco(prefs: SharedPreferences, midiaId: String): List<DramaEpisodioHls>? {

@@ -167,12 +167,6 @@ object JogoMatcher {
         return best
     }
 
-    /** Constrói a lista (canal M3U -> programas EPG) uma vez, para reuso no matcher. */
-    fun indexarCanais(epgData: Map<String, List<ProgramaEPG>>, canais: List<MidiaItem>): List<Pair<MidiaItem, List<ProgramaEPG>>> {
-        if (epgData.isEmpty()) return emptyList()
-        return canais.filter { it.tipo == "CANAIS" }
-            .mapNotNull { c -> IPTVEngine.resolverProgramacao(epgData, c.tvgId, c.nome)?.let { c to it } }
-    }
 
     // S4 — Índice rápido: títulos de EPG normalizados UMA vez no build (~5 s, em IO);
     // os ciclos de 60 s depois só usam contains em string já pronta (< 1 s).
@@ -351,9 +345,6 @@ class IPTVEngine {
     private val TTL_TMDB = 12 * 60 * 60 * 1000L // 12 horas
     private val TTL_ACTOR = 30 * 60 * 1000L // 30 minutos (Requisito 1)
 
-    // Genres cache in memory
-    private var movieGenres: Map<Int, String>? = null
-    private var tvGenres: Map<Int, String>? = null
 
     // Conjunto global de IDs de imagens extraídos do M3U (tvg-logo)
     // Usado para validar se um conteúdo do TMDB existe na lista IPTV
@@ -1274,24 +1265,6 @@ class IPTVEngine {
         null
     }
 
-    suspend fun buscarFilmesPorDiretor(db: com.romeu.meuappiptv.data.AppDatabase, directorId: String): List<JSONObject> = withContext(Dispatchers.IO) {
-        val cacheKey = "director_credits_$directorId"
-        val cached = db.dramaflixDao().getTMDBCache(cacheKey)
-        if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB) {
-            return@withContext processarCreditosDirecao(cached.json)
-        }
-
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
-        val url = "https://api.themoviedb.org/3/person/$directorId/combined_credits?api_key=$apiKey&language=pt-BR"
-        try {
-            val body = fazerRequisicaoBruta(url)
-            if (body != null) {
-                db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, body))
-                return@withContext processarCreditosDirecao(body)
-            }
-        } catch (_: Exception) { }
-        emptyList()
-    }
 
     private fun processarCreditosDirecao(jsonBody: String): List<JSONObject> {
         val json = JSONObject(jsonBody)
@@ -1306,47 +1279,7 @@ class IPTVEngine {
         return lista
     }
 
-    suspend fun buscarPorGeneroEAnos(db: com.romeu.meuappiptv.data.AppDatabase, genreId: String?, year: String?): List<JSONObject> = withContext(Dispatchers.IO) {
-        val cacheKey = "discover_g${genreId ?: ""}_y${year ?: ""}"
-        val cached = db.dramaflixDao().getTMDBCache(cacheKey)
-        if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB) {
-            return@withContext processarResultadosTMDB(cached.json)
-        }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
-        var url = "https://api.themoviedb.org/3/discover/movie?api_key=$apiKey&language=pt-BR&sort_by=popularity.desc"
-        if (genreId != null) url += "&with_genres=$genreId"
-        if (year != null) url += "&primary_release_year=$year"
-
-        try {
-            val body = fazerRequisicaoBruta(url)
-            if (body != null) {
-                db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, body))
-                return@withContext processarResultadosTMDB(body)
-            }
-        } catch (_: Exception) { }
-        emptyList()
-    }
-
-    suspend fun descobrirFilmesSugestao(db: com.romeu.meuappiptv.data.AppDatabase, genreId: String, page: Int = 1): List<JSONObject> = withContext(Dispatchers.IO) {
-        val cacheKey = "suggest_g${genreId}_p${page}"
-        val cached = db.dramaflixDao().getTMDBCache(cacheKey)
-        if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB) {
-            return@withContext processarResultadosTMDB(cached.json)
-        }
-
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
-        val url = "https://api.themoviedb.org/3/discover/movie?api_key=$apiKey&language=pt-BR&with_genres=$genreId&sort_by=popularity.desc&vote_count.gte=500&page=$page"
-
-        try {
-            val body = fazerRequisicaoBruta(url)
-            if (body != null) {
-                db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, body))
-                return@withContext processarResultadosTMDB(body)
-            }
-        } catch (_: Exception) { }
-        emptyList()
-    }
 
     private fun processarCreditos(jsonBody: String): List<JSONObject> {
         val json = JSONObject(jsonBody)

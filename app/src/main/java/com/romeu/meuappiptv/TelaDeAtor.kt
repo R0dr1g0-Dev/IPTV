@@ -180,17 +180,6 @@ data class MensagemIA(
     val rawJson: String? = null
 )
 
-/**
- * Função para processar a entrada do utilizador no Modo IA, enviar para o Gemini
- * e filtrar os resultados no catálogo IPTV.
- */
-fun processarMensagemModoIA(
-    textoUsuario: String,
-    historicoConversa: SnapshotStateList<MensagemIA>,
-    engine: IPTVEngine,
-    scope: CoroutineScope,
-    onFilmesEncontrados: (List<MidiaItem>) -> Unit,
-    onFinalizado: () -> Unit = {},
     chamarApiGemini: suspend (String) -> String
 ) {
     // Adiciona a mensagem do utilizador à UI

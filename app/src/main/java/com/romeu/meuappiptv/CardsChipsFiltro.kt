@@ -53,92 +53,6 @@ import androidx.tv.material3.Text as TvText
 // Extraído do MainActivity.kt no split C4 (07/12) — mesmo pacote, sem mudança de lógica.
 
 @Composable
-fun FiltroAvancadoDialog(
-    onAplicar: (categoria: String, ano: String, tipo: String) -> Unit,
-    onFechar: () -> Unit
-) {
-    var categoriaSelecionada by remember { mutableStateOf("Todos") }
-    var anoSelecionado by remember { mutableStateOf("Qualquer") }
-    var tipoSelecionado by remember { mutableStateOf("Qualquer") }
-
-    AlertDialog(
-        onDismissRequest = { onFechar() },
-        containerColor = Color(0xFF1E1E1E),
-        title = { Text("Filtro Avançado", color = TextoPrincipal, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                
-                Text("Categoria", color = Color.Gray, fontSize = 12.sp)
-                var catFocused by remember { mutableStateOf(false) }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .onFocusChanged { catFocused = it.isFocused }
-                        .focusable()
-                        .border(if (catFocused) 2.dp else 0.dp, Color.White, RoundedCornerShape(8.dp))
-                        .clickable { /* Lógica para abrir dropdown/lista */ },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(categoriaSelecionada, color = TextoPrincipal, modifier = Modifier.padding(12.dp))
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.White)
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text("Ano", color = Color.Gray, fontSize = 12.sp)
-                var anoFocused by remember { mutableStateOf(false) }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .onFocusChanged { anoFocused = it.isFocused }
-                        .focusable()
-                        .border(if (anoFocused) 2.dp else 0.dp, Color.White, RoundedCornerShape(8.dp))
-                        .clickable { /* Lógica para abrir dropdown/lista */ },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(anoSelecionado, color = TextoPrincipal, modifier = Modifier.padding(12.dp))
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.White)
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text("Tipo", color = Color.Gray, fontSize = 12.sp)
-                var tipoFocused by remember { mutableStateOf(false) }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .onFocusChanged { tipoFocused = it.isFocused }
-                        .focusable()
-                        .border(if (tipoFocused) 2.dp else 0.dp, Color.White, RoundedCornerShape(8.dp))
-                        .clickable { /* Lógica para abrir dropdown/lista */ },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(tipoSelecionado, color = TextoPrincipal, modifier = Modifier.padding(12.dp))
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = Color.White)
-                }
-            }
-        },
-        confirmButton = {
-            var btnFocused by remember { mutableStateOf(false) }
-            Button(
-                onClick = { onAplicar(categoriaSelecionada, anoSelecionado, tipoSelecionado); onFechar() },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFAF26)),
-                modifier = Modifier
-                    .onFocusChanged { btnFocused = it.isFocused }
-                    .focusable()
-                    .border(if (btnFocused) 2.dp else 0.dp, Color.White, RoundedCornerShape(24.dp))
-            ) {
-                Text("Aplicar Filtros")
-            }
-        }
-    )
-}
 @Composable
 fun CardRender(item: MidiaItem, isFavorito: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, isTv: Boolean) {
     val largura = if (isTv) (if (item.isPasta) 180.dp else 140.dp) else (if (item.isPasta) 110.dp else 105.dp)
@@ -341,22 +255,6 @@ fun CardDescobrir(item: MidiaItem, isFavorito: Boolean, onClick: () -> Unit, onL
 
 // T12 — pill de gênero (linha de categorias) no modo Descobrir
 @Composable
-fun PillGenero(texto: String, selecionado: Boolean, onClick: () -> Unit) {
-    Text(
-        text = texto,
-        color = if (selecionado) TextoSobreAmbar else Color.White,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (selecionado) AmbarPrimario else NoiteSuperficieAlt)
-            .border(1.dp, if (selecionado) AmbarPrimario else NoiteBorda, RoundedCornerShape(999.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-    )
-}
 
 // ---------------------------------------------------------------------------
 // T15 — Filtro em FILEIRA DE CHIPS (1 linha horizontal rolável). Substitui o

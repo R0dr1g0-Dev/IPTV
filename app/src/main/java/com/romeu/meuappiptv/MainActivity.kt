@@ -1082,9 +1082,6 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     Toast.makeText(context, "Login inválido ou erro de conexão!", Toast.LENGTH_LONG).show()
                     telaEstado = "login"
                 } else {
-                    // T19 PERF (box lenta) — CANAIS primeiro: o home abre com a barra de TV pronta;
-                    // filmes/séries + VerTudo seguem em BACKGROUND (seguravam o splash ~20-40 s na TVBox).
-                    val jobCanais = scope.launch {
                         indices.filter { it.tipo == "CANAIS" }.forEach { item ->
                             todosCanais = todosCanais + engine.baixarConteudo(item.urlPlaylist, item.tipo, false)
                         }

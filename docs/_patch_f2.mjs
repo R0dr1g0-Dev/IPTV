@@ -144,13 +144,29 @@ let log = [];
     if (ini < 0) { puladas.push(d.nome + '(lin?)'); continue; }
     let fim = ini;
     if (d.tipoFun) {
-      let braceLine = -1;
-      for (let i = ini; i < lines.length; i++) if (lines[i].includes('{')) { braceLine = i; break; }
-      if (braceLine >= 0) {
-        let bal = 0;
-        for (let i = braceLine; i < lines.length; i++) {
-          for (const ch of lines[i]) { if (ch === '{') bal++; else if (ch === '}') bal--; }
-          if (bal === 0) { fim = i; break; }
+      // Scanner c/ strings+comments (Lote C 2ª): chaves dentro de "...", '...',
+      // """...""" e // /* */ NÃO contam — era o que comia classes inteiras.
+      let started = false, bal = 0, inS = null, inBC = false;
+      outer:
+      for (let i = ini; i < lines.length; i++) {
+        const L = lines[i];
+        let inLC = false;
+        for (let c = 0; c < L.length; c++) {
+          const ch = L[c], nx = L[c + 1];
+          if (inBC) { if (ch === '*' && nx === '/') { inBC = false; c++; } continue; }
+          if (inLC) break;
+          if (inS) {
+            if (ch === '\\') { c++; continue; }
+            if (inS === '"""') { if (L.startsWith(inS, c)) { inS = null; c += 2; } }
+            else if (ch === inS) inS = null;
+            continue;
+          }
+          if (ch === '/' && nx === '/') { inLC = true; c++; continue; }
+          if (ch === '/' && nx === '*') { inBC = true; c++; continue; }
+          if (L.startsWith('"""', c)) { inS = '"""'; c += 2; continue; }
+          if (ch === '"' || ch === "'") { inS = ch; continue; }
+          if (ch === '{') { bal++; started = true; }
+          else if (ch === '}') { bal--; if (started && bal === 0) { fim = i; break outer; } }
         }
       }
     }

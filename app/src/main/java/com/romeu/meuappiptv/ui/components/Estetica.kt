@@ -85,7 +85,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 
 private val CinzaTexto = TextoSuave
 private val CinzaSuave = TextoSuave
-private val CinzaFooter = TextoSuave
 
 // ---------------------------------------------------------------- fundo
 @Composable
@@ -347,26 +346,6 @@ fun BarraTopoHome(
 
 // ---------------------------------------------------------------- chips de categoria (hero)
 @Composable
-fun ChipsPill(opcoes: List<String>, selecionado: Int, aoClicar: (Int) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        opcoes.forEachIndexed { i, t ->
-            val sel = i == selecionado
-            Text(
-                t,
-                color = if (sel) TextoSobreAmbar else Color.White.copy(alpha = 0.85f),
-                fontSize = 12.sp,
-                fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier
-                    .background(if (sel) AmbarPrimario else Color.Black.copy(alpha = 0.45f), RoundedCornerShape(50.dp))
-                    .clickable { aoClicar(i) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
-            )
-        }
-    }
-}
 
 // ---------------------------------------------------------------- cabeçalho home fixo (barra + chips de categoria)
 @Composable

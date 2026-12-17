@@ -91,7 +91,6 @@ interface DramaflixDao {
     suspend fun insertEpisodes(items: List<DramaflixEpisode>)
 
     @Query("DELETE FROM dramaflix_items")
-    suspend fun clearDramas()
 
     // Recent Searches
     @Query("SELECT * FROM recent_searches ORDER BY timestamp DESC LIMIT 10")
@@ -119,7 +118,6 @@ interface DramaflixDao {
 
     // Auth helpers
     @Query("SELECT extraData FROM recent_searches WHERE query = 'AUTH_NOME' LIMIT 1")
-    suspend fun getRecentUserNome(): String?
 }
 
 @Database(entities = [DramaflixItem::class, DramaflixEpisode::class, RecentSearch::class, TMDBCache::class, Genre::class, DramaCatalogEntity::class, DramaEpisodeEntity::class, DramaReproduzido::class], version = 6) // v6 (08/12): +dramas_reproduzidos (catálogo próprio); v5: +drama_episodes

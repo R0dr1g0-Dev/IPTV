@@ -19,6 +19,7 @@ async function poll() {
       if (!m || m.chat.id != CHAT) continue;
       if (!baseline) continue; // backlog inicial: só marca posição
       const txt = (m.text || m.caption || '[mídia/sem texto]').replace(/\s+/g, ' ').trim();
+      if (txt.startsWith('/')) continue; // /start e afins = ruído
       console.log(`TG> ${txt}`);
     }
     if (!baseline && (j.result || []).length) { baseline = true; console.log(`TG-baseline: backlog engolido (offset=${offset})`); }

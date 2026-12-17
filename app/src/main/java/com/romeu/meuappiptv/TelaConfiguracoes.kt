@@ -345,17 +345,6 @@ fun SkeletonCard(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SkeletonGridRows(columns: Int, rows: Int = 3) {
-    Column(modifier = Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        repeat(rows) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(columns) {
-                    SkeletonCard(Modifier.weight(1f).height(180.dp))
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun SkeletonEpisodioRow(count: Int = 3) {

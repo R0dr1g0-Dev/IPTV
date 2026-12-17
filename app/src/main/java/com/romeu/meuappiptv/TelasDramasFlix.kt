@@ -83,92 +83,11 @@ import androidx.tv.material3.Text as TvText
 // Extraído do MainActivity.kt no split C4 (07/12) — mesmo pacote, sem mudança de lógica.
 
 @Composable
-fun TelaDramaflix(db: AppDatabase, scraper: DramaflixScraper, onDramaClick: (DramaflixItem) -> Unit) {
-    var dramas by remember { mutableStateOf<List<DramaflixItem>>(emptyList()) }
-    var carregando by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) {
-        carregando = true
-        val cache = db.dramaflixDao().getAllDramas()
-        if (cache.isNotEmpty()) {
-            dramas = cache
-            carregando = false
-        } else {
-            scope.launch {
-                val scraped = scraper.scrapeCatalog()
-                if (scraped.isNotEmpty()) {
-                    db.dramaflixDao().insertDramas(scraped)
-                    dramas = scraped
-                }
-                carregando = false
-            }
-        }
-    }
-
-    Column(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-        Text("Dramas / Novelas", color = TextoPrincipal, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(bottom = 8.dp))
-        if (carregando) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.Yellow) }
-        } else {
-            LazyVerticalGrid(columns = GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(dramas, contentType = { "poster" }) { item ->
-                    Column(modifier = Modifier.clickable { onDramaClick(item) }) {
-                        AsyncImage(model = item.thumbUrl, contentDescription = null, modifier = Modifier.height(150.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
-                        Text(item.title, color = TextoPrincipal, fontSize = 10.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                }
-            }
-        }
-    }
-}
 
 
 
 
 @Composable
-fun TelaDetalhesDrama(db: AppDatabase, scraper: DramaflixScraper, drama: DramaflixItem?, onBack: () -> Unit, onPlay: (DramaflixEpisode) -> Unit) {
-    if (drama == null) return
-    var episodes by remember { mutableStateOf<List<DramaflixEpisode>>(emptyList()) }
-    var carregando by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(drama.id) {
-        carregando = true
-        val cache = db.dramaflixDao().getEpisodes(drama.id)
-        if (cache.isNotEmpty()) {
-            episodes = cache
-            carregando = false
-        } else {
-            scope.launch {
-                val scraped = scraper.scrapeEpisodes(drama.url)
-                if (scraped.isNotEmpty()) {
-                    db.dramaflixDao().insertEpisodes(scraped)
-                    episodes = scraped
-                }
-                carregando = false
-            }
-        }
-    }
-
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = Color.White) }
-            Text(drama.title, color = TextoPrincipal, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
-        if (carregando) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.Yellow) }
-        } else {
-            LazyColumn {
-                items(episodes) { ep ->
-                    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onPlay(ep) }, colors = CardDefaults.cardColors(containerColor = NoiteSuperficie)) {
-                        Text(ep.title, color = TextoPrincipal, modifier = Modifier.padding(16.dp))
-                    }
-                }
-            }
-        }
-    }
-}
 
 
 

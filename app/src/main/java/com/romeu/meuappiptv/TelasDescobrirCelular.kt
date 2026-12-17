@@ -72,28 +72,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 // Extraído do MainActivity.kt no split C4 (07/12) — mesmo pacote, sem mudança de lógica.
 
 @Composable
-fun LayoutParaTV(aba: Int, onAbaMuda: (Int) -> Unit, canais: List<MidiaItem>, filmes: List<MidiaItem>, series: List<MidiaItem>, favoritosIds: List<String>, onToggleFavorito: (MidiaItem) -> Unit, onCardClick: (MidiaItem) -> Unit) {
-    var textoBusca by rememberSaveable { mutableStateOf("") }
-    val listaExibida = when(aba) { 0 -> canais 1 -> filmes else -> series }.filter { bateBusca(it.nome, textoBusca) }
-    val agrupados = listaExibida.groupBy { it.categoria }
-    Column(modifier = Modifier.fillMaxSize().padding(32.dp)) {
-        Column {
-            TabRow(selectedTabIndex = aba, modifier = Modifier.fillMaxWidth()) {
-                Tab(selected = aba == 0, onFocus = { onAbaMuda(0); textoBusca = "" }) { TvText("Canais") }
-                Tab(selected = aba == 1, onFocus = { onAbaMuda(1); textoBusca = "" }) { TvText("Filmes") }
-                Tab(selected = aba == 2, onFocus = { onAbaMuda(2); textoBusca = "" }) { TvText("Séries") }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            CaixaDeBusca(textoBusca = textoBusca, onTextoMudou = { textoBusca = it })
-        }
-        LazyColumn {
-            items(agrupados.keys.toList()) { cat ->
-                TvText(cat, color = TextoPrincipal, modifier = Modifier.padding(top = 16.dp))
-                LazyRow { items(agrupados[cat] ?: emptyList()) { CardRender(it, favoritosIds.contains(it.id), { onCardClick(it) }, { onToggleFavorito(it) }, true) } }
-            }
-        }
-    }
-}
 
 
 
@@ -1338,24 +1316,5 @@ fun LayoutParaCelular(
 
 
 
-fun getIconForCategory(name: String): ImageVector {
-    val n = name.uppercase()
-    return when {
-        n.contains("DRAMAFLIX") -> Icons.Default.MusicNote
-        n.contains("AÇÃO") -> Icons.Default.FlashOn
-        n.contains("COMÉDIA") -> Icons.Default.EmojiEmotions
-        n.contains("TERROR") -> Icons.Default.Warning
-        n.contains("DRAMA") -> Icons.Default.Edit
-        n.contains("4K") -> Icons.Default.Hd
-        n.contains("LANÇAMENTO") -> Icons.Default.FiberNew
-        n.contains("KIDS") || n.contains("INFANTIL") -> Icons.Default.Face
-        n.contains("ANIME") -> Icons.Default.Movie
-        n.contains("DOCUMENTÁRIO") -> Icons.Default.Book
-        n.contains("ADULTO") -> Icons.Default.Lock
-        n.contains("ESPORTES") || n.contains("CORRIDA") || n.contains("LUTA") -> Icons.Default.SportsScore
-        n.contains("SHOWS") || n.contains("STANDUP") -> Icons.Default.MusicNote
-        else -> Icons.Default.Movie
-    }
-}
 
 
