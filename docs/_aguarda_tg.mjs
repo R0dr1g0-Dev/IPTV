@@ -9,6 +9,14 @@ const TMPDIR = 'C:/Users/Rodrigo/AndroidStudioProjects/MeuAppIPTV/_tmp/';
 
 let offset = 0;
 let baseline = false;
+const FLAG = TMPDIR + '.drael_typing';
+
+// "está digitando…": flag + heartbeat a cada 4 s enquanto o Drael trabalha.
+// A flag é criada quando chega msg nova e apagada quando o Drael responde (avisa.sh).
+async function typing() {
+  try { await fetch(`${api('sendChatAction')}?chat_id=${CHAT}&action=typing`); } catch {}
+}
+setInterval(() => { if (fs.existsSync(FLAG)) typing(); }, 4000);
 
 async function poll() {
   try {
@@ -20,6 +28,8 @@ async function poll() {
       if (!m || m.chat.id != CHAT) continue;
       const txt = (m.text || m.caption || '').replace(/\s+/g, ' ').trim();
       if (txt.startsWith('/')) continue; // /start e afins = ruído
+      fs.writeFileSync(FLAG, String(Date.now())); // liga o "digitando…"
+      typing();
       let midia = null;
       if (m.photo) midia = { kind: 'foto', id: m.photo[m.photo.length - 1].file_id, ext: 'jpg' };
       else if (m.video) midia = { kind: 'video', id: m.video.file_id, ext: 'mp4' };

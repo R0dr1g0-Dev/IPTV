@@ -11,4 +11,5 @@ if (html) args.push('-F', 'parse_mode=HTML');
 args.push('--form-string', 'caption=' + cap);
 const out = execFileSync('curl', args, { encoding: 'utf8' });
 const j = JSON.parse(out);
+if (j.ok) fs.rmSync('C:/Users/Rodrigo/AndroidStudioProjects/MeuAppIPTV/_tmp/.drael_typing', { force: true });
 console.log(j.ok ? 'video ok, msg ' + j.result.message_id : 'ERRO: ' + j.description);

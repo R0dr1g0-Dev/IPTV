@@ -16,6 +16,7 @@ if [ -n "$AVISA_CAP" ] && [ -f "$AVISA_CAP" ]; then MSG="$(cat "$AVISA_CAP")"; f
 if [ -n "$AVISA_FOTO" ] && [ -f "$AVISA_FOTO" ]; then
   curl -s "https://api.telegram.org/bot${TOKEN}/sendPhoto" -F chat_id="${CHAT}" -F photo="@${AVISA_FOTO}" ${AVISA_HTML:+-F parse_mode=HTML} --form-string "caption=$MSG"
   echo
+  rm -f "$(dirname "$0")/_tmp/.drael_typing"
   exit 0
 fi
 printf '%s' "$MSG" > "$TMP"
@@ -23,4 +24,5 @@ EXTRA=""
 case "$AVISA_HTML" in 1*|true*|sim*) EXTRA="-d parse_mode=HTML" ;; esac
 curl -s "https://api.telegram.org/bot${TOKEN}/sendMessage" -d chat_id="${CHAT}" $EXTRA --data-urlencode "text@${TMP}"
 echo
+rm -f "$(dirname "$0")/_tmp/.drael_typing"
 rm -f "$TMP"
