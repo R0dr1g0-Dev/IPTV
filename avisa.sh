@@ -11,6 +11,8 @@ case "$MSG" in
 esac
 TMP="$(dirname "$0")/.avisa_msg.tmp"
 printf '%s' "$MSG" > "$TMP"
-curl -s "https://api.telegram.org/bot${TOKEN}/sendMessage" -d chat_id="${CHAT}" --data-urlencode "text@${TMP}"
+EXTRA=""
+case "$AVISA_HTML" in 1*|true*|sim*) EXTRA="-d parse_mode=HTML" ;; esac
+curl -s "https://api.telegram.org/bot${TOKEN}/sendMessage" -d chat_id="${CHAT}" $EXTRA --data-urlencode "text@${TMP}"
 echo
 rm -f "$TMP"
