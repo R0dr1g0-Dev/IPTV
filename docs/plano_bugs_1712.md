@@ -5,7 +5,7 @@
 
 ## F1 — Bugs rápidos do app (executar agora)
 
-### B1 · "Quando vencido, não deve permitir entrar no app" 🔴
+### B1 · "Quando vencido, não deve permitir entrar no app" 🔴 ✅ EXECUTADO (17/12)
 - **Hoje**: login Firebase lê `usuarios/{email}.expiracao` (dd/MM/yyyy) e joga nos
   prefs `EXPIRACAO` — mas **nada bloqueia a entrada** quando vencida (só o card do
   perfil mostra "Plano ativo até …" em `Estetica.kt:463`).
@@ -14,7 +14,7 @@
   app; botão "Sair/Tentar de novo". Vale p/ sessão salva (abrir app amanhã
   vencido → mesmo portão).
 
-### B2 · Bugs de DRAMA 🟠
+### B2 · Bugs de DRAMA 🟠 ✅ EXECUTADO (17/12 — aguarda teste)
 - **(a) Site**: drama abre **atrás** dos detalhes de mídia → overlay do player com
   z-index menor que o painel de detalhes (`webapp/css/style.css` — overlays 50/55/60/70/90;
   subir o do drama acima ou fechar o painel ao abrir o drama).
@@ -23,7 +23,7 @@
   dentro do overlay `mostrarDramaDetalhes` e/ou `PlayerView` sem surface attached;
   provável fix: trocar SurfaceView→TextureView no mobile ou elevar o container do vídeo.
 
-### B3 · IA não funciona na TVBox 🟠
+### B3 · IA não funciona na TVBox 🟠 ✅ EXECUTADO (17/12 — aguarda teste)
 - **Hoje**: IA = **Luzia via WebView oculta** (chat.luzia.com) + Drael só de
   resgate (`DRAEL_IA_ATIVO=false`). Na TVBox a WebView (Chromium da box) falha/é
   fraca → as 3 rotas Luzia morrem e o Drael de resgate nem dispara bem.
