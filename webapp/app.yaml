@@ -22,6 +22,10 @@ handlers:
     upload: (admin|teste)\.html
     expiration: "0s"
 
+  # T423 — proxy serverless (espelha api/proxy.js da Vercel) p/ https do appspot
+  - url: /api/.*
+    script: auto
+
   # qualquer outro arquivo estático (js/, css/, vendor/, brand/, imagens…)
   - url: /(.*)
     static_files: \1

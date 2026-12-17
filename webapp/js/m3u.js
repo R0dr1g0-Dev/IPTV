@@ -118,7 +118,9 @@
     if (p > 0 && /\.(m3u8|ts|mp4|mkv|webm|m4v|mov)$/i.test(tok.slice(p))) {
       ext = tok.slice(p); tok = tok.slice(0, p);
     }
-    try { return descripto(tok) + ext; } catch (e) { return null; }
+    try {
+      return descripto(tok) + ext;
+    } catch (e) { return null; }
   }
   function proxyFixo(u) {
     if (!/^https?:\/\//i.test(u)) return fixaRelativo(u);
