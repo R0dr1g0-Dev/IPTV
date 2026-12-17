@@ -39,7 +39,9 @@
 - Plano padrão: drawer lateral à esquerda em `CaixaDeBusca` na TV (teclado do sistema
   embutido num painel de ~40% da largura, grade continua visível/focável).
 
-## F2 — CRÍTICO: app TV extremamente leve 🟠
+## F2 — CRÍTICO: app TV extremamente leve 🟠 ✅ EXECUTADO (17/12)
+> + pedido Rodrigo: **home sem Jogos e sem "Ao vivo agora"** (acessa pela aba) — também feito.
+> Regra final: **RAM total < 4 GB ⇒ modo leve** (`ehLeve`); validado no Xiaomi (11 GB = ELEVADO, intacto).
 > "A versão site roda leve na TV; não sei o que ela usa." → o site é DOM + hls.js
 > (leve por natureza); o app paga Compose + imagens + efeitos. O plano T34 já
 > criou o **modo LEVE** (`PerfilDispositivo.ehLeve`) — falta **aplicar agressivo
