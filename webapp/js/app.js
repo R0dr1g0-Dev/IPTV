@@ -1037,6 +1037,11 @@
     };
   }
   function loaderProxy() {
+    /* T418 — o CDN do painel (sharkcdn/soxcl) devolve 503 pro IP da Vercel:
+     * quando o proxy falha, o loader cai no URL ORIGINAL (direct) e passa a
+     * vez a ser direct (forcarDirect) — o IP do usuário resolve. */
+    var forcarDirect = false;
+    function originalDe(u) { return M3U.originalDe(u); }
     function LoaderProxy() { this.stats = mkStats(); }
     LoaderProxy.prototype.destroy = function () {};
     LoaderProxy.prototype.abort = function () {};
@@ -1045,31 +1050,48 @@
       this.context = context;
       if (!context.stats) context.stats = mkStats();
       if (context.frag && !context.frag.stats) context.frag.stats = mkStats();
-      var alvo = M3U.proxied(context.url);
-      fetch(alvo)
-        .then(function (res) { return res.arrayBuffer(); })
-        .then(function (buf) {
+      function reescreve(txt, base, direct) {
+        return txt.split(/\r?\n/).map(function (linha) {
+          var l = linha.trim();
+          if (!l || l.charAt(0) === '#') return linha;
+          /* T405 — corpo já vem tokenizado pelo servidor: não re-empacotar;
+           * T419 — em host http remoto o relativo vira URL absoluta do proxy */
+          if (l.indexOf('/proxy/') === 0 || l.indexOf('/api/proxy') === 0) return M3U.fixaRelativo(l);
+          var abs;
+          try { abs = new URL(l, base).href; } catch (e) { abs = l; }
+          return direct ? abs : M3U.proxied(abs);
+        }).join('\n');
+      }
+      function tenta(u, base, direct) {
+        fetch(u).then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.arrayBuffer().then(function (buf) { return buf; });
+        }).then(function (buf) {
           var dados = buf;
           if (TIPOS_TEXTO[context.type]) {
-            var txt = new TextDecoder().decode(buf);
-            txt = txt.split(/\r?\n/).map(function (linha) {
-              var l = linha.trim();
-              if (!l || l.charAt(0) === '#') return linha;
-              /* T405 — corpo já vem tokenizado pelo servidor: não re-empacotar */
-              if (l.indexOf('/proxy/') === 0 || l.indexOf('/api/proxy') === 0) return linha;
-              var abs;
-              try { abs = new URL(l, context.url).href; } catch (e) { abs = l; }
-              return M3U.proxied(abs);
-            }).join('\n');
-            dados = txt;
+            dados = reescreve(new TextDecoder().decode(buf), base, direct);
           }
+          if (direct) forcarDirect = true;
           var st = mkStats();
-          callbacks.onSuccess({ url: context.url, data: dados, response: { url: alvo }, stats: st }, st, context, null);
-        })
-        .catch(function (err) {
-          var st = mkStats();
-          callbacks.onError({ type: 'networkError', details: 'loaderError', error: err, context: context }, st, context, null);
+          callbacks.onSuccess({ url: context.url, data: dados, response: { url: u }, stats: st }, st, context, null);
+        }).catch(function (err) {
+          var orig = direct ? null : originalDe(context.url);
+          if (orig) {
+            /* T418 — proxy falhou (503 do CDN?): tenta o original directo */
+            forcarDirect = true;
+            tenta(orig, orig, true);
+          } else {
+            var st = mkStats();
+            callbacks.onError({ type: 'networkError', details: 'loaderError', error: err, context: context }, st, context, null);
+          }
         });
+      }
+      var prox = M3U.proxied(context.url);
+      if (forcarDirect) {
+        var orig = originalDe(context.url);
+        if (orig) { tenta(orig, orig, true); return; }
+      }
+      tenta(prox, context.url, false);
     };
     return LoaderProxy;
   }
@@ -1214,7 +1236,17 @@
     window.__tfSrc = src;
     // arquivo direto (mp4/mkv/…): <video> nativo — hls.js só entende HLS
     if (/\.(mp4|mkv|webm|m4v|mov|ts)$/i.test(src)) {
-      elVideo.src = M3U.proxied(src);
+      var srcProx = M3U.proxied(src);
+      var srcDireto = (M3U.originalDe && M3U.originalDe(src)) || src;
+      elVideo.src = srcProx;
+      /* T418/T419 — proxy 503 (CDN×IP da Vercel) ou http remoto: cai no arquivo DIRECTO */
+      if (srcProx !== srcDireto) {
+        elVideo.addEventListener('error', function aoFalharProxy() {
+          elVideo.removeEventListener('error', aoFalharProxy);
+          elVideo.src = srcDireto;
+          elVideo.play().catch(function () { mostrarErroPlayer('Toque no play para assistir.'); });
+        });
+      }
       /* T40 — retoma do ponto de "continuar assistindo" */
       if (estado.playPos > 1) {
         var retomar = function () {
@@ -1282,22 +1314,34 @@
       return;
     }
     window.__mtCalls = (window.__mtCalls || 0) + 1;
-    try {
-      mpegtsAtual = window.mpegts.createPlayer(
-        { type: 'mpegts', isLive: true, url: M3U.proxied(url), cors: true },
-        { enableWorker: false, liveBufferLatencyChasing: true }
-      );
-      mpegtsAtual.attachMediaElement(elVideo);
-      mpegtsAtual.on(window.mpegts.Events.ERROR, function (tipo, detalhe) {
-        window.__mtErrs = (window.__mtErrs || '') + tipo + '/' + detalhe + ' ';
-      });
-      mpegtsAtual.on(window.mpegts.Events.MEDIA_INFO, function () { window.__mtInfo = (window.__mtInfo || 0) + 1; });
-      mpegtsAtual.load();
-      mpegtsAtual.play();
-      tentarSom();
-    } catch (e) {
-      mostrarErroPlayer('Toque no play para assistir.');
+    var urlDireto = (M3U.originalDe && M3U.originalDe(url)) || url;
+    var modoDirecto = false;
+    function cria(u) {
+      try {
+        mpegtsAtual = window.mpegts.createPlayer(
+          { type: 'mpegts', isLive: true, url: u, cors: true },
+          { enableWorker: false, liveBufferLatencyChasing: true }
+        );
+        mpegtsAtual.attachMediaElement(elVideo);
+        mpegtsAtual.on(window.mpegts.Events.ERROR, function (tipo, detalhe) {
+          /* T418/T419 — proxy 503: o mp2t vivo tenta DIRECTO no painel (1ª vez) */
+          if (!modoDirecto && u !== urlDireto) {
+            modoDirecto = true;
+            try { mpegtsAtual.destroy(); } catch (e) {}
+            cria(urlDireto);
+            return;
+          }
+          window.__mtErrs = (window.__mtErrs || '') + tipo + '/' + detalhe + ' ';
+        });
+        mpegtsAtual.on(window.mpegts.Events.MEDIA_INFO, function () { window.__mtInfo = (window.__mtInfo || 0) + 1; });
+        mpegtsAtual.load();
+        mpegtsAtual.play();
+      } catch (e) {
+        mostrarErroPlayer('Toque no play para assistir.');
+      }
     }
+    cria(M3U.proxied(url));
+    tentarSom();
   }
 
   function tocarFonteNativo(src, fallback, aoPronto) {
@@ -1611,6 +1655,15 @@
     return m;
   }
 
+  function jsonSeguro(r) {
+    /* Se o proxy devolver HTML/502, o erro vira mensagem legível em vez de
+     * "Unexpected token '<'" cru. */
+    return r.text().then(function (t) {
+      try { return JSON.parse(t); }
+      catch (e) { throw new Error('HTTP ' + r.status + ' (resposta não-JSON do servidor)'); }
+    });
+  }
+
   function fazerLogin(email, senha) {
     elLoginErro.hidden = true;
     elBtnEntrar.disabled = true;
@@ -1624,7 +1677,7 @@
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: email, password: senha, returnSecureToken: true })
     }).then(function (r) {
-      return r.json().then(function (j) {
+      return jsonSeguro(r).then(function (j) {
         if (!r.ok || !j.idToken) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
         return j;
       });
@@ -1632,7 +1685,7 @@
       var doc = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJETO +
         '/databases/(default)/documents/usuarios/' + encodeURIComponent(email.trim().toLowerCase());
       return fetch(M3U.proxyFixo(doc), { headers: { Authorization: 'Bearer ' + j.idToken } })
-        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d, idToken: j.idToken }; }); });
+        .then(function (r) { return jsonSeguro(r).then(function (d) { return { ok: r.ok, d: d, idToken: j.idToken }; }); });
     }).then(function (x) {
       if (!x.ok) throw new Error('Conta sem dados IPTV — fale com o admin.');
       var campos = x.d.fields || {};

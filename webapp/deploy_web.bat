@@ -1,12 +1,17 @@
 @echo off
-rem deploy_web.bat — sobe o Web App (+ meuapp-iptv.wgt) pra Vercel
-rem 1ª vez: faz login e aceita o projeto (perguntas padrão).
-rem Depois: cada execução publica em https://<projeto>.vercel.app
-rem   • app:        /            (index.html)
-rem   • download:   /meuapp-iptv.wgt   ← URL que o usuário joga no MSX ou
-rem                 no Apps2Samsung (apps2samsung.com) pra instalar na TV.
-cd /d "%~dp0.."
+rem deploy_web.bat — publica o Web App em DOIS lugares:
+rem   • Vercel:  https://webapp-drab-six.vercel.app — função /api/proxy (CORS) + espelho https
+rem   • GitHub Pages: http://r0dr1g0-dev.github.io/IPTV/ — HTTP puro: o stream do
+rem     painel é http-only (soxcl/sharkcdn sem TLS) e em https o Chrome mata como
+rem     mixed content. É O LINK QUE TOCA (canal e filme).
+rem 1ª vez: login (`npx vercel login` / git já autenticado).
+cd /d "%~dp0"
 call npx vercel deploy --prod --yes
+call npx gh-pages -d . --no-history -t "deploy webapp"
 echo.
-echo Pronto! Anote a URL e teste: <url>/meuapp-iptv.wgt
+rem Avisa o Rodrigo no Telegram (mensagem por arquivo — argv do MSYS corrompia acentos)
+> ..\_tmp\_avisa_deploy.txt echo Deploy webapp no ar: http://r0dr1g0-dev.github.io/IPTV/ (http — o que toca) e https://webapp-drab-six.vercel.app (proxy/CORS).
+bash ..\avisa.sh "@../_tmp/_avisa_deploy.txt"
+echo.
+echo Pronto! Teste: http://r0dr1g0-dev.github.io/IPTV/
 pause

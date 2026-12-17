@@ -10,8 +10,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="css/style.css?v=t417">
-  <link rel="stylesheet" href="css/t40.css?v=t417">
+  <link rel="stylesheet" href="css/style.css?v=t419">
+  <link rel="stylesheet" href="css/t40.css?v=t419">
 </head>
 <body data-tema="escuro">
 
@@ -28,7 +28,7 @@
       </label>
       <div id="loginErro" class="vazio" hidden></div>
       <button id="btnEntrar" type="submit" class="btnAssistir">Entrar</button>
-      <button id="btnPularLogin" type="button" class="pular focavel">Continuar sem conta (painel padrÃ£o)</button>
+      <button id="btnPularLogin" type="button" class="pular focavel">Continuar sem conta (painel padrão)</button>
     </form>
   </div>
 
@@ -64,23 +64,23 @@
   <div id="boot">
     <div class="marca">MeuApp <b>IPTV</b></div>
     <div class="barra"><i></i></div>
-    <div id="bootMsg">Iniciandoâ€¦</div>
+    <div id="bootMsg">Iniciando⬦</div>
   </div>
 
   <header id="topbar">
     <div class="brand"><img class="brandLogo" src="brand/logoA_64.png" alt="">MeuApp <b>IPTV</b></div>
     <nav id="tabs">
-      <button class="tab focavel active" data-tab="home"><svg class="ico"><use href="#i-inicio"/></svg>InÃ­cio</button>
+      <button class="tab focavel active" data-tab="home"><svg class="ico"><use href="#i-inicio"/></svg>Início</button>
       <button class="tab focavel" data-tab="live"><svg class="ico"><use href="#i-tv"/></svg>Ao Vivo</button>
       <button class="tab focavel" data-tab="movies"><svg class="ico"><use href="#i-filme"/></svg>Filmes</button>
-      <button class="tab focavel" data-tab="series"><svg class="ico"><use href="#i-series"/></svg>SÃ©ries</button>
+      <button class="tab focavel" data-tab="series"><svg class="ico"><use href="#i-series"/></svg>Séries</button>
       <button class="tab focavel" data-tab="dramas"><svg class="ico"><use href="#i-dramas"/></svg>Dramas</button>
       <button class="tab focavel" data-tab="jogos"><svg class="ico"><use href="#i-jogos"/></svg>Jogos</button>
       <button class="tab focavel" data-tab="kids"><svg class="ico"><use href="#i-kids"/></svg>Kids</button>
     </nav>
-    <div id="searchWrap"><input id="search" class="focavel" type="search" placeholder="Buscarâ€¦" autocomplete="off"></div>
+    <div id="searchWrap"><input id="search" class="focavel" type="search" placeholder="Buscar⬦" autocomplete="off"></div>
     <button id="btnAleatorio" class="focavel" title="Sortear um item desta aba"><svg class="ico"><use href="#i-aleatorio"/></svg></button>
-    <button id="btnSettings" class="focavel" title="ConfiguraÃ§Ãµes"><svg class="ico"><use href="#i-engrenagem"/></svg></button>
+    <button id="btnSettings" class="focavel" title="Configurações"><svg class="ico"><use href="#i-engrenagem"/></svg></button>
   </header>
 
   <main>
@@ -102,7 +102,7 @@
 
     <section id="viewSeries" hidden>
       <div id="serieBar" class="chips" hidden>
-        <button id="btnVoltarSeries" class="chip focavel"><svg class="ico"><use href="#i-voltar"/></svg>Voltar Ã s sÃ©ries</button>
+        <button id="btnVoltarSeries" class="chip focavel"><svg class="ico"><use href="#i-voltar"/></svg>Voltar às séries</button>
         <span id="serieNome" class="chip"></span>
       </div>
       <div id="serieChips" class="chips"></div>
@@ -125,7 +125,7 @@
       <div id="kidsInfo" class="fonteJogos"></div>
       <h3 class="secTitulo">Canais infantis</h3>
       <div id="kidsCanais" class="grid"></div>
-      <h3 class="secTitulo">Filmes e sÃ©ries infantis</h3>
+      <h3 class="secTitulo">Filmes e séries infantis</h3>
       <div id="kidsVod" class="grid posters"></div>
     </section>
   </main>
@@ -143,7 +143,7 @@
     <div id="playerControles" hidden>
       <button id="btnAnterior" class="cbtn focavel" hidden title="Anterior"><svg class="ico"><use href="#i-anterior"/></svg></button>
       <button id="btnPlayPause" class="cbtn focavel" title="Play/Pause"><svg class="ico"><use id="usePlayPause" href="#i-play"/></svg></button>
-      <button id="btnProximo" class="cbtn focavel" hidden title="PrÃ³ximo"><svg class="ico"><use id="useProximoIco" href="#i-proximo"/></svg></button>
+      <button id="btnProximo" class="cbtn focavel" hidden title="Próximo"><svg class="ico"><use id="useProximoIco" href="#i-proximo"/></svg></button>
       <span id="tempoAtual" class="tempo">0:00</span>
       <input id="seek" class="focavel" type="range" min="0" max="1000" value="0" step="1" aria-label="Procurar">
       <span id="tempoTotal" class="tempo">0:00</span>
@@ -151,8 +151,8 @@
       <button id="btnTelaCheia" class="cbtn focavel" title="Tela cheia"><svg class="ico"><use href="#i-tela"/></svg></button>
     </div>
     <div id="playerErro" hidden>
-      <div id="erroMsg">NÃ£o foi possÃ­vel tocar este canal.</div>
-      <small>Verifique a conexÃ£o ou tente outro canal.</small>
+      <div id="erroMsg">Não foi possível tocar este canal.</div>
+      <small>Verifique a conexão ou tente outro canal.</small>
     </div>
   </div>
 
@@ -174,7 +174,7 @@
         </div>
         <div id="detalheLista"></div>
         <div id="detalheSugestoes" hidden>
-          <h3>SugestÃµes</h3>
+          <h3>Sugestões</h3>
           <div id="sugRow" class="sugRow"></div>
         </div>
       </div>
@@ -191,7 +191,7 @@
           <div id="atorPersonagem" class="atorDim"></div>
         </div>
       </div>
-      <h3>Filmografia (no painel quando disponÃ­vel)</h3>
+      <h3>Filmografia (no painel quando disponível)</h3>
       <div id="atorRow" class="sugRow"></div>
     </div>
   </div>
@@ -225,15 +225,15 @@
 
   <div id="telaOffline" hidden>
     <svg class="ico grande"><use href="#i-wifi-off"/></svg>
-    <div class="offTitulo">Sem conexÃ£o</div>
+    <div class="offTitulo">Sem conexão</div>
     <small>Verifique a internet. Os dados ficam no cache do aparelho.</small>
     <button id="btnTentarOnline" class="btnAssistir focavel">Tentar de novo</button>
   </div>
 
   <div id="dlgSettings" hidden>
     <div class="caixa">
-      <h2>ConfiguraÃ§Ãµes do painel</h2>
-      <label>UsuÃ¡rio
+      <h2>Configurações do painel</h2>
+      <label>Usuário
         <input id="cfgUser" type="text" autocomplete="off" spellcheck="false">
       </label>
       <label>Senha
@@ -244,7 +244,7 @@
       </label>
       <label class="linhaCheck"><input id="cfgAgrupar" type="checkbox" checked> Agrupar mesmos canais (FHD/HD/SD)</label>
       <div class="campoTema">
-        <span class="rotuloTema">Tema &amp; AparÃªncia</span>
+        <span class="rotuloTema">Tema &amp; Aparência</span>
         <div id="temasChips" class="chips"></div>
       </div>
       <div class="acoes">
@@ -259,14 +259,14 @@
 
   <script src="vendor/hls.min.js"></script>
   <script src="vendor/mpegts.min.js"></script>
-  <script src="js/m3u.js?v=t417"></script>
-  <script src="js/epg.js?v=t417"></script>
-  <script src="js/tmdb.js?v=t417"></script>
-  <script src="js/app.js?v=t417"></script>
-  <script src="js/espn.js?v=t417"></script>
-  <script src="js/jogos.js?v=t417"></script>
-  <script src="js/dramas.js?v=t417"></script>
-  <script src="js/kids.js?v=t417"></script>
-  <script src="js/home.js?v=t417"></script>
+  <script src="js/m3u.js?v=t419"></script>
+  <script src="js/epg.js?v=t419"></script>
+  <script src="js/tmdb.js?v=t419"></script>
+  <script src="js/app.js?v=t419"></script>
+  <script src="js/espn.js?v=t419"></script>
+  <script src="js/jogos.js?v=t419"></script>
+  <script src="js/dramas.js?v=t419"></script>
+  <script src="js/kids.js?v=t419"></script>
+  <script src="js/home.js?v=t419"></script>
 </body>
 </html>

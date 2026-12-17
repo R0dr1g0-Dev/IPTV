@@ -2356,10 +2356,12 @@ fun ConteudoKids(
 ) {
     // Índice JÁ PRONTO (KidsIndex roda em background) — a entrada na aba não recomputa nada.
     val buscaKids = rememberSaveable { mutableStateOf("") }
+    /* T421 — debounce + filtro fora da main thread (digitar não congela a aba). */
+    val buscaKidsAtiva = rememberBuscaDebounced(buscaKids.value)
     val baseCanais = KidsIndex.canais.value
     val baseVod = KidsIndex.vod.value
-    val canaisKids = remember(baseCanais, buscaKids.value) { baseCanais.filter { bateBusca(it.nome, buscaKids.value) } }
-    val vodKids = remember(baseVod, buscaKids.value) { baseVod.filter { bateBusca(it.nome, buscaKids.value) } }
+    val canaisKids = rememberBuscaFiltrada(baseCanais, buscaKidsAtiva) { item, q -> bateBusca(item.nome, q) }
+    val vodKids = rememberBuscaFiltrada(baseVod, buscaKidsAtiva) { item, q -> bateBusca(item.nome, q) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 96.dp)

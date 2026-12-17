@@ -207,10 +207,12 @@ object EspnApi {
 
     private fun ordenaEVarre(lista: List<SdbEvento>): List<SdbEvento> {
         val hojeIso = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val limiteIso = JogosApi.dataRelativa(DIAS_SEMANA)
         return lista.distinctBy { it.idEvent }
-            // descarta o que já passou (rodada anterior vazando no payload da ESPN);
-            // jogo AO VIVO sobrevive mesmo se a data local virou ontem
-            .filter { it.data >= hojeIso || it.ehAoVivo }
+            // T418 — SÓ hoje + esta semana (janela [hoje, hoje+7]): o payload da
+            // ESPN vaza rodadas antigas; fora da janela, mor.
+            // Jogo AO VIVO sobrevive mesmo se a data local virou ontem.
+            .filter { (it.data >= hojeIso && it.data <= limiteIso) || it.ehAoVivo }
             // ao vivo > agendados (por data/hora) > encerrados
             .sortedWith(
                 compareBy<SdbEvento> { if (it.ehAoVivo) 0 else if (it.ehAgendado) 1 else 2 }

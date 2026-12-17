@@ -170,13 +170,17 @@
 
   function ordenaEVarre(lista) {
     var hoje = isoOffset(0);
+    var limite = isoOffset(DIAS_SEMANA);
     var vistos = {}, limpo = [];
     lista.forEach(function (j) {
       if (!j.id || vistos[j.id]) return;
       vistos[j.id] = 1;
-      /* descarta o que já passou (payload da ESPN vaza a rodada anterior);
-       * ao vivo sobrevive mesmo se a data virou ontem */
-      if (j.data >= hoje || j.status !== 'FT' && j.status !== 'CANCELLED' && j.status !== 'PST') limpo.push(j);
+      /* T418 — SÓ hoje + esta semana (janela [hoje, hoje+7]): o payload da ESPN
+       * vaza rodadas antigas (ex.: rodada de 2 semanas atrás ainda "NS") —
+       * fora da janela, morre. Ao vivo sobrevive mesmo se a data virou ontem. */
+      var dentro = j.data >= hoje && j.data <= limite;
+      var aoVivo = j.status !== 'FT' && j.status !== 'CANCELLED' && j.status !== 'PST';
+      if (dentro || aoVivo) limpo.push(j);
     });
     limpo.sort(function (a, b) {
       var av = (a.status !== 'FT' && a.status !== 'CANCELLED' && a.status !== 'PST') ? 0 : 1;

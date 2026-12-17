@@ -37,6 +37,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -78,7 +81,9 @@ import androidx.compose.ui.window.Popup
 @Composable
 fun LayoutDeSubItens(nomeDaPasta: String, itens: List<MidiaItem>, ehTelevisao: Boolean, favoritosIds: List<String>, onToggleFavorito: (MidiaItem) -> Unit, onVoltar: () -> Unit, onCardClick: (MidiaItem) -> Unit) {
     var textoBusca by rememberSaveable { mutableStateOf("") }
-    val filtrados = itens.filter { bateBusca(it.nome, textoBusca) }
+    /* T421 — debounce + filtro fora da main thread (ver rememberBusca*). */
+    val buscaAtiva = rememberBuscaDebounced(textoBusca)
+    val filtrados = rememberBuscaFiltrada(itens, buscaAtiva) { item, q -> bateBusca(item.nome, q) }
     val configuracao = androidx.compose.ui.platform.LocalConfiguration.current
     val colunas = if (ehTelevisao) 6 else (configuracao.screenWidthDp / 110).coerceAtLeast(3)
 
@@ -667,6 +672,34 @@ fun bateBusca(nome: String, q: String): Boolean {
         .lowercase()
         .replace(" ", "")
     return norm(nome).contains(norm(q))
+}
+
+/** T421 (Rodrigo 17/12: "a busca no celular está muito lenta, trava toda a
+ *  interface") — debounce: devolve `texto` só depois de 250 ms parado. Digitar
+ *  não refiltra nem recomponha a cada tecla. */
+@Composable
+fun rememberBuscaDebounced(texto: String): String {
+    var ativo by remember { mutableStateOf(texto) }
+    LaunchedEffect(texto) {
+        if (texto == ativo) return@LaunchedEffect
+        delay(250)
+        ativo = texto
+    }
+    return ativo
+}
+
+/** T421 — filtra FORA da main thread (3 mil+ itens × NFD por tecla congelava a
+ *  UI). `chave` = chave extra (categoria, aba…). Menos de 5 chars: tudo (T416).
+ *  Mantém o resultado anterior enquanto filtra (sem flicker de lista vazia). */
+@Composable
+fun <T> rememberBuscaFiltrada(base: List<T>, busca: String, chave: Any? = Unit, casa: (T, String) -> Boolean): List<T> {
+    var out by remember(base) { mutableStateOf(base) }
+    LaunchedEffect(base, busca, chave) {
+        val q = busca.trim()
+        out = if (q.length < 5) base
+        else withContext(Dispatchers.Default) { base.filter { casa(it, q) } }
+    }
+    return out
 }
 
 @Composable

@@ -1,6 +1,8 @@
 // _aguarda_tg.mjs — vigia as RESPOSTAS do Rodrigo no Telegram.
 // Baseline: engole o backlog; depois imprime cada mensagem nova do chat como
 // "TG> <texto>". MÍDIA (foto/vídeo/gif/doc): baixa p/ _tmp/ e imprime o caminho.
+// Log COMPARTILHADO: tudo que sai também vai p/ _tmp/tg_watcher.log — qualquer
+// terminal/sessão lê de lá. Offset persistido: reiniciar não repete backlog.
 import fs from 'node:fs';
 const TOKEN = '9245876974:AAHjgCG6I_wDps3vdUQth-9dB98GfxUKpEc';
 const CHAT = '1063084889';
@@ -10,6 +12,11 @@ const TMPDIR = 'C:/Users/Rodrigo/AndroidStudioProjects/MeuAppIPTV/_tmp/';
 let offset = 0;
 let baseline = false;
 const FLAG = TMPDIR + '.drael_typing';
+const LOGF = TMPDIR + 'tg_watcher.log';
+const OFFF = TMPDIR + '.tg_offset.json';
+const out = (s) => { console.log(s); try { fs.appendFileSync(LOGF, s + '\n'); } catch {} };
+try { offset = JSON.parse(fs.readFileSync(OFFF, 'utf8')).offset || 0; } catch {}
+const saveOffset = () => { try { fs.writeFileSync(OFFF, JSON.stringify({ offset })); } catch {} };
 
 // "está digitando…": flag + heartbeat a cada 4 s enquanto o Drael trabalha.
 // A flag é criada quando chega msg nova e apagada quando o Drael responde (avisa.sh).
@@ -24,6 +31,7 @@ async function poll() {
     const j = await r.json();
     for (const u of (j.result || [])) {
       offset = Math.max(offset, u.update_id + 1);
+      saveOffset();
       const m = u.message;
       if (!m || m.chat.id != CHAT) continue;
       const txt = (m.text || m.caption || '').replace(/\s+/g, ' ').trim();
@@ -44,17 +52,17 @@ async function poll() {
           if (!g.ok) throw new Error(g.description || 'getFile falhou');
           const fp = g.result.file_path;
           const buf = Buffer.from(await (await fetch(`https://api.telegram.org/file/bot${TOKEN}/${fp}`)).arrayBuffer());
-          const out = `${TMPDIR}tg_${midia.kind}_${midia.id.slice(-10)}.${midia.ext}`;
-          fs.writeFileSync(out, buf);
-          console.log(`TG> [${midia.kind}] ${out}${txt ? ' · ' + txt : ''}`);
+          const dest = `${TMPDIR}tg_${midia.kind}_${midia.id.slice(-10)}.${midia.ext}`;
+          fs.writeFileSync(dest, buf);
+          out(`TG> [${midia.kind}] ${dest}${txt ? ' · ' + txt : ''}`);
           continue;
-        } catch (e) { console.log(`TG> [midia-ERRO ${e.message}] ${txt}`); }
+        } catch (e) { out(`TG> [midia-ERRO ${e.message}] ${txt}`); }
       }
-      console.log(`TG> ${txt || '[midia/sem texto]'}`);
+      out(`TG> ${txt || '[midia/sem texto]'}`);
     }
-    if (!baseline && (j.result || []).length) { baseline = true; console.log(`TG-baseline: pronto (offset=${offset})`); }
+    if (!baseline && (j.result || []).length) { baseline = true; out(`TG-baseline: pronto (offset=${offset})`); }
   } catch { /* rede fora — tenta de novo */ }
 }
 
-console.log('TG-watcher: ok');
+out('TG-watcher: ok');
 while (true) await poll();

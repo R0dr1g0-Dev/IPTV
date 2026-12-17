@@ -3,6 +3,29 @@
 - Pendente ok dele: itens 11-14 (spacing 16dp/8-12-16, hierarquia tipografica, grade de icones/botoes, 1 elemento principal por tela) + commit/push.
 - Comparativo renderizado (docs/ui_cmp_antes_depois.png, make_cmp_ui.py) — celular sem internet, app fica no spinner.
 
+> ## 🛠️ T418 — WEBAPP NA VERCEL: ENCODING + LOGIN POST (17/12 · no ar)
+> Rodrigo mandou print do https://webapp-drab-six.vercel.app: acentuação quebrada ("InÃ\u00adcio", "padrÃ£o") e login com erro `Unexpected token '<', "<html lang"... is not valid JSON`.
+> - [x] **Encoding**: `webapp/index.html` estava com mojibake (UTF-8 duplo — o resto do webapp estava limpo). Round-trip latin1→utf8 no arquivo (BOM preservado). Verificado no ar: "Início"/"padrão" limpos.
+> - [x] **Login**: em https tudo passa por `/api/proxy?u=`, mas `api/proxy.js` fazia `fetch(alvo, { headers })` **sem repassar method/body** → o POST do identitytoolkit virava GET e o Google devolvia HTML. Fix: proxy repassa `method`, `body` (JSON) e `Content-Type` (T418). Verificado no ar: POST falso → JSON `INVALID_LOGIN_CREDENTIALS` (a UI mapeia pra "Usuário ou senha incorretos").
+> - [x] **`jsonSeguro()` em `app.js`**: resposta não-JSON vira mensagem legível (`HTTP <status>`) em vez do erro cru do `JSON.parse`.
+> - Deploy: `npx vercel deploy --prod` a partir de `webapp/` (o `.vercel/` do projeto fica lá; o `deploy_web.bat` dá cd pra raiz e perde o link — vale rodar de dentro de webapp/). Pronto: alias https://webapp-drab-six.vercel.app.
+> - [x] **TV/jogos vazios — causa-raiz: CREDENCIAL DO PAINEL TROCOU** (Rodrigo: "atualizei o acesso no Firebase"): Firestore `usuarios/drigoronet1@gmail.com` agora tem `userIptv=5448agw`/`passIptv=2jv8ecb` (antes n24db55/rdqatu8 — o `list_lives` antigo devolvia **500** e a webapp caía na tela "Sem conexão" cobrindo TUDO). Fix: token novo em `painel.json` (`e = SiUgMdCOxuOfAH8zZMGV`) + redeploy. Verificado no ar: índice 200 → **2.878 canais**; ESPN 21 jogos/semana (4 ligas). **Android não muda código**: pega a credencial no login — basta **sair e logar de novo** no aparelho (prefs guardavam as velhas). ⚠️ `expiracao=17/12/2026` (vence HOJE — dia atual ainda vigente; amanhã mostra "vencido" até renovar). ESPN do Brasileirão só traz a rodada de 03/12 (vazamento conhecido, filtrado como passado) — jogos vêm das outras ligas.
+> - [x] **Jogos só hoje + semana**: `ordenaEVarre` ganha TETO da janela (`data <= hoje+DIAS_SEMANA`, ou ao-vivo) nos DOIS lados — `webapp/js/espn.js` e `EspnApi.kt`: a vazadura da ESPN não entra nem no "Todos".
+> - [x] **Player WEB mudo (canal E filme)**: causa — o CDN do painel (soxcl→sharkcdn/SingularCDN) devolve **503 pro IP da Vercel** (nem UA de browser resolve — o 302 do soxcl assina JWT com o IP de quem pede). Fallback DIRECT em 3 camadas no `app.js`: (1) `loaderProxy` do hls.js — proxy falhou → `originalDe()` descifra o token e busca do original, passando a vez a ser direct (`forcarDirect`, segmentos inclusos); (2) `<video>` de mp4/mkv — `onerror` no proxy → troca pro src original; (3) mpegts — ERROR 1ª vez → recria com URL cru. Mais retry 1× com UA de browser no `api/proxy.js` (503/403 — rede de segurança; o 503 é IP, não UA).
+> - [x] `?v=t417→t418` no index.html (browser cacheava JS velho) · deploy no ar · `assembleDebug` + **instalado no Xiaomi** (adb tls) e app aberto. ⚠️ No Xiaomi o login precisa ser **refeito** (logout/login) p/ pegar as credenciais novas do Firestore.
+> - Watcher do Telegram corrigido no dia: instância única (`tg_up.cmd` + tarefa `DraelTgWatcher` a cada 5 min), log compartilhado `_tmp/tg_watcher.log` e offset persistido (vários terminais Drael leem o mesmo fio).
+> - Pegadinha do `avisa.sh @arquivo` no cmd: o CRT do Windows **expande `@file` em palavras** — sem ASPAS, `$1` vira só a 1ª palavra do arquivo (mensagem cortada). Usar `bash avisa.sh "@arquivo"` (com aspas) ou `bash -c`.
+>
+> ## 🛠️ T419 — WEBAPP: STREAM É HTTP-ONLY × SITE HTTPS (17/12 · em diagnóstico)
+> Rodrigo: "nada reproduce por causa de HTTPS? não deveria ser HTTP?" — e ele está certo:
+> - **Stream http-only**: `soxcl.top` sem TLS; 302 → `zlb68.sharkcdn.online` (cert só de `*.singularcdn.net.br` → https inválido). Em página HTTPS o Chrome corta o http (mixed content) → player mudo.
+> - **Proxy morreu**: sharkcdn dá **503 pro IP da Vercel** (teste iad1+gru1+UA browser — é IP/ASN; o 302 do soxcl assina JWT com o IP de quem pede). bin2 não serve stream (404 em /live /stream /s paths).
+> - **Hospedes http-forçando https**: GH Pages (301), Cloudflare Pages (301 — deploy feito via `wrangler login`/`pages deploy`, projeto `meuapp-iptv`), até Neocities (301). "Gerar link HTTP" não existe mais de graça.
+> - [x] **Código host-aware (T419)**: `m3u.js` — `PROXY_ABS`/`HOSTS_DIRECTOS`/`ehLocal()`/`fixaRelativo()`/`originalDe()`; `proxyFixo`: https → /api/proxy; LAN → /proxy/; **http remoto → stream DIRECTO (ACAO *) + resto pelo proxy absoluto da Vercel**. `app.js`: fallback direct no hls loader (via M3U.originalDe), no <video> mp4 e no mpegts.
+> - [x] **Deployas**: GH Pages (`gh-pages@6`, precisa de `package.json` no webapp senão `find-cache-dir` quebra — feito) + CF Pages (`meuapp-iptv.pages.dev`) + Vercel. `deploy_web.bat` publica Vercel+Pages e avisa no TG.
+> - [ ] **`teste.html`** (4 caixas: fetch http / video nativo / hls.js / mesma origem+proxy) publicado nos dois https — aguardando print do Rodrigo. Se tocar em alguma → https serve; se todas falharem → **Render/Fly** (http puro garantido) ou LAN serve.py.
+> - ⚠️ Suspeita paralela não descartada: codec **HEVC** do painel (hls.js+MSE em Chrome pode não engolir; o Android toca via ExoPlayer). O teste 3 ajuda a separar mixed-content × codec.
+
 # MeuAppIPTV — Checkpoint de Progresso (retomável)
 
 > ## 🛠️ T-LOTE 17/12 (2) · B4 + PAINEL VENDEDOR + RELEASE 1.3.0 + avisa.sh (17/12)

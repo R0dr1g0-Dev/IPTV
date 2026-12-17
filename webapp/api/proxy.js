@@ -55,8 +55,25 @@ export default async function handler(req, res) {
   if (req.headers.range) headers.Range = req.headers.range;
   if (req.headers['x-api-key']) headers['X-API-Key'] = req.headers['x-api-key'];
   if (req.headers.authorization) headers.Authorization = req.headers.authorization;
+  /* T418 — repassar METHOD e CORPO: o login (identitytoolkit) é POST com JSON;
+   * sem isso o POST virava GET e o Google devolvia HTML ("Unexpected token '<'"). */
+  const opts = { headers, redirect: 'follow', method: req.method || 'GET' };
+  if (req.body !== undefined && req.body !== null && req.method !== 'GET' && req.method !== 'HEAD') {
+    const corpo = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+    opts.body = corpo;
+    if (req.headers['content-type']) headers['Content-Type'] = req.headers['content-type'];
+  }
   try {
-    const r = await fetch(alvo, { headers, redirect: 'follow' });
+    let r = await fetch(alvo, opts);
+    /* T418 — o CDN do painel (sharkcdn/soxcl) devolve 503 pro IP/UA da Vercel:
+     * tenta 1× com UA de browser antes de passarem o erro adiante. */
+    if (r.status === 503 || r.status === 403) {
+      const h2 = Object.assign({}, opts.headers, {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+        'Accept': '*/*'
+      });
+      r = await fetch(alvo, Object.assign({}, opts, { headers: h2 }));
+    }
     res.statusCode = r.status;
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cache-Control', 'no-store');

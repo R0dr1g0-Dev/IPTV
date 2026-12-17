@@ -411,12 +411,14 @@ fun TelaTvCelular(
     val somenteCanais = remember(canais) { canais.filter { !it.isPasta && it.tipo == "CANAIS" } }
     var categoriaSel by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val filtrados = remember(somenteCanais, busca, categoriaSel) {
-        val q = busca.trim()
-        somenteCanais.filter { c ->
-            (bateBusca(c.nome, q)) &&
-                (categoriaSel == null || bateBusca(c.categoria.orEmpty(), categoriaSel!!))
-        }.sortedWith(compareBy({ it.numeroCanal ?: Int.MAX_VALUE }, { it.nome }))
+    /* T421 — debounce + filtro fora da main thread (2,8 mil canais × NFD + sort
+     * a cada tecla congelava a aba TV no celular). */
+    val buscaAtiva = rememberBuscaDebounced(busca)
+    val filtradosBase = rememberBuscaFiltrada(somenteCanais, buscaAtiva, categoriaSel) { c, q ->
+        bateBusca(c.nome, q) && (categoriaSel == null || bateBusca(c.categoria.orEmpty(), categoriaSel!!))
+    }
+    val filtrados = remember(filtradosBase) {
+        filtradosBase.sortedWith(compareBy({ it.numeroCanal ?: Int.MAX_VALUE }, { it.nome }))
     }
 
     // Programa no ar por canal (reavalia no tick do EPG)
@@ -737,7 +739,12 @@ fun LayoutParaCelular(
     }
 
     // LÓGICA DE FILTRO E BUSCA ENCADEADA
-    val listaExibida = remember(textoBusca, categoriaSelecionada, todosItensMesclados, listaVerTudoPreparada, itensDramas, buscaDramaWeb, modoDescobrir, modoDrama, anoFiltro, idiomaFiltro, tagFiltro, filtroVersaoDrama) {
+    /* T421 — debounce da query + pipeline FORA da main thread: cada tecla
+     * recomponia a lista mesclada inteira (5 mil+ itens × NFD) e travava tudo. */
+    val textoBuscaAtiva = rememberBuscaDebounced(textoBusca)
+    var listaExibida by remember { mutableStateOf<List<MidiaItem>>(emptyList()) }
+    LaunchedEffect(textoBuscaAtiva, categoriaSelecionada, todosItensMesclados, listaVerTudoPreparada, itensDramas, buscaDramaWeb, modoDescobrir, modoDrama, anoFiltro, idiomaFiltro, tagFiltro, filtroVersaoDrama) {
+        listaExibida = withContext(Dispatchers.Default) {
         // Passo 1: Isolar a fonte de dados com base na categoria
         val baseDaBusca = when {
             modoDrama -> {
@@ -760,8 +767,8 @@ fun LayoutParaCelular(
         }
         
         // Passo 2: Aplicar a busca APENAS sobre a base isolada (Busca RESPEITA o Chip)
-        val comBusca = if (textoBusca.isNotEmpty()) {
-            val bruto = baseDaBusca.filter { bateBusca(it.nome, textoBusca) && !it.isPasta }
+        val comBusca = if (textoBuscaAtiva.isNotEmpty()) {
+            val bruto = baseDaBusca.filter { bateBusca(it.nome, textoBuscaAtiva) && !it.isPasta }
             // T16 #2 — SÓ PT-BR nos DRAMAS (o cache da busca guardou títulos em outros idiomas)
             if (modoDrama) com.romeu.meuappiptv.data.ApishortApi.ehPtBrFiltrar(bruto) { it.nome } else bruto
         } else {
@@ -784,6 +791,7 @@ fun LayoutParaCelular(
             comAnoIdioma.filter { it.tags.any { tag -> tag.equals(tagAtiva, ignoreCase = true) } }
         } else {
             comAnoIdioma
+        }
         }
     }
 

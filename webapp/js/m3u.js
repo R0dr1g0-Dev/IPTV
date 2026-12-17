@@ -83,14 +83,52 @@
     var bin = atob(String(tok).replace(/-/g, '+').replace(/_/g, '/'));
     return decodeURIComponent(escape(_xorc(bin)));
   }
+  /* T419 — host HTTP remoto (GitHub Pages): a página vai em HTTP porque o
+   * stream do painel é http-only (soxcl/sharkcdn sem TLS) — em https o Chrome
+   * mata o http como mixed content. Stream vai DIRECTO (ACAO *); endpoints sem
+   * CORS (bin2/zed7) passam pelo proxy ABSOLUTO da Vercel. */
+  var PROXY_ABS = 'https://webapp-drab-six.vercel.app';
+  var HOSTS_DIRECTOS = /soxcl\.top|sharkcdn\.online|singularcdn\.net\.br/i;
+  function ehLocal() {
+    var h = location.hostname || '';
+    return h === 'localhost' || h === '127.0.0.1' ||
+      /^192\.168\./.test(h) || /^10\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+  }
+  /* URL relativa tokenizada ('/api/proxy?u=…' dos corpos do proxy) → absoluta
+   * no host http remoto; igual na Vercel https e na LAN (serve.py). */
+  function fixaRelativo(u) {
+    var s = String(u || '');
+    if (/^https?:\/\//i.test(s)) return s;
+    var remoto = location.protocol === 'http:' && !window.tizen && !ehLocal();
+    if (remoto && /^\/proxy\//.test(s)) return PROXY_ABS + '/api/proxy?u=' + s.slice(7);
+    if (remoto && /^\/api\/proxy\?/.test(s)) return PROXY_ABS + s;
+    return s;
+  }
+  /* '/api/proxy?u=<tok>[.ext]' (ou '/proxy/<tok>') → URL original do painel */
+  function originalDe(u) {
+    var s = fixaRelativo(u);
+    var m = /\/api\/proxy\?u=([^?#]+)$/.exec(s);
+    if (!m) {
+      var m2 = /\/proxy\/([^?#]+)$/.exec(s);
+      if (!m2) return null;
+      m = m2;
+    }
+    var tok = m[1], ext = '';
+    var p = tok.lastIndexOf('.');
+    if (p > 0 && /\.(m3u8|ts|mp4|mkv|webm|m4v|mov)$/i.test(tok.slice(p))) {
+      ext = tok.slice(p); tok = tok.slice(0, p);
+    }
+    try { return descripto(tok) + ext; } catch (e) { return null; }
+  }
   function proxyFixo(u) {
-    if (!/^https?:\/\//i.test(u)) return u;
+    if (!/^https?:\/\//i.test(u)) return fixaRelativo(u);
     /* Tizen: o widget roda do servidor interno (não existe /proxy/) e o
      * <access origin="*"/> do config.xml já libera o cross-origin → fetch DIRECTO. */
     if (window.tizen) return u;
-    return location.protocol === 'https:'
-      ? '/api/proxy?u=' + cripto(u)
-      : '/proxy/' + cripto(u);
+    if (location.protocol === 'https:') return '/api/proxy?u=' + cripto(u);
+    if (ehLocal()) return '/proxy/' + cripto(u);
+    /* T419 — http remoto (GitHub Pages): stream DIRECTO; o resto pelo proxy absoluto */
+    return HOSTS_DIRECTOS.test(u) ? u : PROXY_ABS + '/api/proxy?u=' + cripto(u);
   }
   /* Só proxied() respeita o modo: https (Vercel) ou __forcarProxy em casa. */
   function proxied(u) {
@@ -310,7 +348,7 @@
 
   global.M3U = {
     parseM3U: parseM3U, parseIndice: parseIndice, grupoCurto: grupoCurto,
-    texto: texto, textoC: textoC, cacheGet: cacheGet, cacheSet: cacheSet, proxied: proxied, ehProxy: ehProxy, proxyFixo: proxyFixo, cripto: cripto, descripto: descripto, casaPlaylist: casaPlaylist,
+    texto: texto, textoC: textoC, cacheGet: cacheGet, cacheSet: cacheSet, proxied: proxied, ehProxy: ehProxy, proxyFixo: proxyFixo, cripto: cripto, descripto: descripto, originalDe: originalDe, fixaRelativo: fixaRelativo, casaPlaylist: casaPlaylist,
     norm: norm, bate: bate,
     chaveUniao: chaveUniao, rotuloQualidade: rotuloQualidade, unificarCanais: unificarCanais,
     forcarLogo: forcarLogo
