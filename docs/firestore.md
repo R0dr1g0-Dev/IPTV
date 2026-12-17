@@ -95,3 +95,23 @@ coleção: usuarios
 - **Plano venceu?** Console → Firestore → `usuarios/drigoronet1@gmail.com` → editar `expiracao` (dd/MM/yyyy). Sem rebuild, sem tocar no app.
 - **Trocou a senha do painel IPTV (painelr.top)?** Editar `userIptv`/`passIptv` no mesmo documento. O app pega os valores novos no próximo login (os prefs locais guardam os da última vez — logout/login renova).
 - **Novo usuário:** passo 3 (Auth) + passo 5 (documento) com o e-mail dele.
+
+## 5. Painel do Vendedor (admin.html — 17/12)
+> O webapp ganhou `/admin.html`: login Firebase + CRUD da coleção `usuarios` (lançar/editar/excluir clientes, campo `indicadoPor` e relatório de indicações). Para o vendedor ESCREVER, as regras precisam virar:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /usuarios/{email} {
+      allow read:  if request.auth != null;
+      allow write: if request.auth != null;
+    }
+    match /{document=**} {
+      allow read, write: if true;   // (dramas_catalog, drama_videos, etc. já abertos)
+    }
+  }
+}
+```
+
+> Colar em Firestore → Regras → Publicar. O app não muda nada (só ficou mais permissivo).

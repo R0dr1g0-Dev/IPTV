@@ -1,5 +1,15 @@
 # MeuAppIPTV — Checkpoint de Progresso (retomável)
 
+> ## 🛠️ T-LOTE 17/12 (2) · B4 + PAINEL VENDEDOR + RELEASE 1.3.0 + avisa.sh (17/12)
+> Rodrigo: "pode fazer tudo, hoje; amanhã testo" + regra nova de push no Telegram.
+> - [x] **B4 — busca em gaveta lateral na TV**: `CaixaDeBusca` (TelasListasBusca.kt) na TV (smallestWidth ≥ 600dp) abre um `Popup` alinhado à ESQUERDA: painel 400dp (campo + dica 5+ letras + FECHAR) sobre scrim; grade continua visível; IME desce embaixo sem tapar. Celular intocado (campo inline como antes). `Popup` vive em `androidx.compose.ui.window` (não ui.popup — pegadinha).
+> - [x] **F3 — Painel do Vendedor** `webapp/admin.html`: login Firebase Auth; tabela `usuarios` editável (nome/userIptv/passIptv/expiracao/**indicadoPor**) com status ativo/vencido; "+ Lançar cliente" cria usuário Auth (app secundário) + doc; cards de contagem; relatório **Indicações — quem trouxe quem**. Config do Firebase embutida (meuiptv-2026). Regra nova de `usuarios` documentada em `docs/firestore.md` §5 (FALTA publicar no console).
+> - [x] **Release 1.3.0 (vc 4)**: APK em `apk/meuappiptv-1.3.0.apk` (1.2.0 deletado do repo) + `update.json` atualizado (notes: TV leve, gaveta, home, drama, vencido, painel). Xiaomi recebeu o **debug** (B1–B4 + F2 dentro).
+> - [x] **avisa.sh** na raiz: push Telegram (@R0MEU26) — a mensagem vai por ARQUIVO pro curl (argv do MSYS corrompia acentos: CP850). Testado ✅.
+> - [x] **Fila R2** `consumir_fila.mjs --laco` rodando em background (log `_tmp/fila.log`).
+> - ⏳ **Deploy web**: `vercel login` aguardando o clique do Rodrigo (device code) → depois `deploy_web.bat`.
+> - ⏳ **TVBox** segue offline (192.168.1.3:5555 sem resposta) — instalar 1.3.0 e medir a leveza quando ligar.
+>
 > ## 🍃 T-F2 · TV LEVE (RAM<4GB) + HOME SEM JOGOS/AO VIVO + LIMPEZAS B/C (17/12)
 > Rodrigo (17/12): "IPTV precisa estar extremamente leve… modelo adaptável com base na RAM — <4 GB já aplica o layout leve" + "remover da home os jogos e o ao vivo". Plano em `docs/plano_bugs_1712.md` (F2).
 > - [x] **Regra de RAM**: `PerfilDispositivo` agora mede `ramTotalMb` e `ehLeve = LIMITADO || RAM total < 4 GB`. `ParticulasEstrelas` passou a seguir o `ehLeve` INTEIRO (splash/home/detalhes/questionarário/aleatório) — antes só olhava `nivel==LIMITADO`.

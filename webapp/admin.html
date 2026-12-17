@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do Vendedor · MeuAppIPTV</title>
+<style>
+  :root { --fundo:#0F0F13; --fundo2:#17171E; --borda:#26262E; --ambar:#F5A623; --claro:#FFC65C;
+          --texto:#EDEDF0; --dim:#8A8A93; --ok:#39D98A; --ruim:#FF7A6B; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--fundo); color:var(--texto); font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; min-height:100vh; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--borda);
+           background:var(--fundo2); position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+  header b { font-size:16px; } header .sub { color:var(--dim); font-size:12px; }
+  header .grow { flex:1; }
+  button { background:var(--ambar); color:#171008; border:0; border-radius:999px; padding:8px 16px;
+           font-weight:700; cursor:pointer; font-size:13px; }
+  button.sec { background:transparent; color:var(--claro); border:1px solid var(--borda); }
+  button.perigo { background:transparent; color:var(--ruim); border:1px solid var(--borda); }
+  button.mini { padding:4px 10px; font-size:12px; }
+  input { background:var(--fundo); color:var(--texto); border:1px solid var(--borda); border-radius:8px;
+           padding:7px 10px; font-size:13px; width:100%; }
+  input:focus { outline:2px solid var(--ambar); }
+  .wrap { max-width:1080px; margin:0 auto; padding:18px 16px 60px; }
+  .cards { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+  .card { flex:1; min-width:160px; background:var(--fundo2); border:1px solid var(--borda); border-radius:14px; padding:14px; }
+  .card b { font-size:24px; display:block; } .card span { color:var(--dim); font-size:12px; }
+  h2 { font-size:15px; margin:22px 0 10px; color:var(--claro); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; color:var(--dim); font-size:11px; text-transform:uppercase; padding:6px 8px; border-bottom:1px solid var(--borda); }
+  td { padding:6px 8px; border-bottom:1px solid var(--borda); vertical-align:middle; }
+  td input { min-width:90px; }
+  .pill { border-radius:999px; padding:2px 10px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .pill.ok { background:#12351F; color:var(--ok); } .pill.ruim { background:#3A1A16; color:var(--ruim); }
+  .vazio { color:var(--dim); text-align:center; padding:26px; }
+  #telaLogin { display:flex; align-items:center; justify-content:center; min-height:80vh; }
+  .caixaLogin { background:var(--fundo2); border:1px solid var(--borda); border-radius:18px; padding:26px; width:min(360px,92vw); }
+  .caixaLogin h1 { font-size:18px; margin-bottom:4px; } .caixaLogin p { color:var(--dim); font-size:12px; margin-bottom:16px; }
+  .campo { margin-bottom:10px; } .campo label { display:block; font-size:11px; color:var(--dim); margin-bottom:4px; }
+  .erro { color:var(--ruim); font-size:12px; min-height:16px; margin-top:8px; }
+  .novoForm { background:var(--fundo2); border:1px solid var(--borda); border-radius:14px; padding:16px; margin-bottom:16px;
+              display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+  .novoForm .largo { grid-column:1/-1; display:flex; gap:10px; align-items:center; }
+  #admin { display:none; }
+  .salvo { color:var(--ok); font-size:11px; }
+</style>
+</head>
+<body>
+
+<div id="telaLogin">
+  <form class="caixaLogin" id="frmLogin">
+    <h1>Painel do Vendedor · MeuAppIPTV</h1>
+    <p>Entre com sua conta Firebase para lançar e gerenciar clientes.</p>
+    <div class="campo"><label>E-mail</label><input type="email" id="logEmail" required autocomplete="username"></div>
+    <div class="campo"><label>Senha</label><input type="password" id="logSenha" required autocomplete="current-password"></div>
+    <button style="width:100%">ENTRAR</button>
+    <div class="erro" id="logErro"></div>
+  </form>
+</div>
+
+<div id="admin">
+  <header>
+    <b>Painel do Vendedor</b><span class="sub" id="quemLogou"></span>
+    <span class="grow"></span>
+    <button class="sec" id="btnNovo">+ Lançar cliente</button>
+    <button class="sec" id="btnSair">Sair</button>
+  </header>
+  <div class="wrap">
+    <div class="cards">
+      <div class="card"><b id="nC">0</b><span>clientes lançados</span></div>
+      <div class="card"><b id="nA">0</b><span>planos ativos</span></div>
+      <div class="card"><b id="nV">0</b><span>planos vencidos</span></div>
+      <div class="card"><b id="nI">0</b><span>indicações registradas</span></div>
+    </div>
+
+    <div class="novoForm" id="formNovo" hidden>
+      <div class="campo"><label>E-mail (login no app) *</label><input id="fEmail" type="email" placeholder="cliente@gmail.com"></div>
+      <div class="campo"><label>Senha do app *</label><input id="fSenha" type="text" placeholder="senha de acesso"></div>
+      <div class="campo"><label>Nome</label><input id="fNome" placeholder="Nome do cliente"></div>
+      <div class="campo"><label>Usuário IPTV (painel)</label><input id="fUserIptv"></div>
+      <div class="campo"><label>Senha IPTV (painel)</label><input id="fPassIptv"></div>
+      <div class="campo"><label>Expiração (dd/mm/aaaa)</label><input id="fExpiracao" placeholder="31/12/2026"></div>
+      <div class="campo"><label>Indicado por (e-mail)</label><input id="fIndicado" placeholder="quem indicou este cliente"></div>
+      <div class="largo">
+        <button id="btnSalvarNovo">LANÇAR CLIENTE</button>
+        <button class="sec" id="btnCancelaNovo">Cancelar</button>
+        <span class="erro" id="novoErro"></span>
+      </div>
+    </div>
+
+    <h2>Clientes</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>E-mail (login)</th><th>Nome</th><th>Usuário IPTV</th><th>Senha IPTV</th>
+          <th>Expiração</th><th>Indicado por</th><th>Status</th><th></th>
+        </tr></thead>
+        <tbody id="tbodyCli"><tr><td colspan="8" class="vazio">…</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2>Indicações — quem trouxe quem</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Indicado por</th><th>Trazeram</th><th>Clientes</th></tr></thead>
+        <tbody id="tbodyInd"><tr><td colspan="3" class="vazio">…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot }
+  from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+const cfg = {
+  apiKey: "AIzaSyBK6Z-KH7JB_tvQ_W3dmmV-KbBVz10BoIg",
+  authDomain: "meuiptv-2026.firebaseapp.com",
+  projectId: "meuiptv-2026",
+  storageBucket: "meuiptv-2026.appspot.com",
+  messagingSenderId: "796105544576",
+  appId: "1:796105544576:web:painelvendedor",
+};
+const app = initializeApp(cfg);
+const auth = getAuth(app);
+const db = getFirestore(app);
+// app secundário p/ criar usuários Auth sem derrubar a sessão do vendedor
+const app2 = initializeApp(cfg, "secundario");
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function parseDataBR(s) { // dd/mm/aaaa → Date (fim do dia)
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((s || "").trim());
+  if (!m) return null;
+  return new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59);
+}
+const hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+
+onAuthStateChanged(auth, (u) => {
+  $("telaLogin").style.display = u ? "none" : "flex";
+  $("admin").style.display = u ? "block" : "none";
+  if (u) { $("quemLogou").textContent = u.email; escutar(); }
+});
+
+$("frmLogin").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("logErro").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("logEmail").value.trim(), $("logSenha").value); }
+  catch (e) { $("logErro").textContent = "Falha no login: " + (e.code || e.message); }
+});
+$("btnSair").addEventListener("click", () => signOut(auth));
+$("btnNovo").addEventListener("click", () => { $("formNovo").hidden = !$("formNovo").hidden; $("novoErro").textContent = ""; });
+$("btnCancelaNovo").addEventListener("click", () => { $("formNovo").hidden = true; });
+
+let clientes = [];
+
+function escutar() {
+  onSnapshot(collection(db, "usuarios"), (snap) => {
+    clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderTudo();
+  }, (e) => { $("tbodyCli").innerHTML = '<tr><td colspan="8" class="vazio">Firestore: ' + esc(e.message) + " — confira as regras (docs/firestore.md).</td></tr>"; });
+}
+
+function renderTudo() {
+  let ativos = 0, vencidos = 0, comInd = 0;
+  const porInd = new Map();
+  const linhas = clientes.map((c) => {
+    const dt = parseDataBR(c.expiracao);
+    const ok = dt ? dt >= hoje() : null;
+    if (ok === true) ativos++; else if (ok === false) vencidos++;
+    if (c.indicadoPor) { comInd++; const k = String(c.indicadoPor).trim(); porInd.set(k, (porInd.get(k) || 0) + 1); }
+    const inp = (campo) => '<input data-id="' + esc(c.id) + '" data-campo="' + campo + '" value="' + esc(c[campo] ?? "") + '">';
+    return "<tr>" +
+      '<td style="color:var(--dim)">' + esc(c.id) + "</td>" +
+      "<td>" + inp("nome") + "</td><td>" + inp("userIptv") + "</td><td>" + inp("passIptv") + "</td>" +
+      "<td>" + inp("expiracao") + "</td><td>" + inp("indicadoPor") + "</td>" +
+      '<td><span class="pill ' + (ok === false ? "ruim" : "ok") + '">' + (ok === null ? "sem data" : ok ? "ativo" : "vencido") + "</span></td>" +
+      '<td style="white-space:nowrap">' +
+      '<button class="mini" data-save="' + esc(c.id) + '">Salvar</button> ' +
+      '<button class="mini perigo" data-del="' + esc(c.id) + '">✕</button> ' +
+      '<span class="salvo" id="s-' + esc(c.id) + '"></span></td></tr>';
+  }).join("");
+  $("tbodyCli").innerHTML = linhas || '<tr><td colspan="8" class="vazio">Nenhum cliente — use “+ Lançar cliente”.</td></tr>';
+  $("nC").textContent = clientes.length; $("nA").textContent = ativos;
+  $("nV").textContent = vencidos; $("nI").textContent = comInd;
+
+  const ind = [...porInd.entries()].sort((a, b) => b[1] - a[1]);
+  $("tbodyInd").innerHTML = ind.length
+    ? ind.map(([k, n]) => "<tr><td>" + esc(k) + "</td><td>" + n + '</td><td style="color:var(--dim)">' +
+        esc(clientes.filter((c) => String(c.indicadoPor || "").trim() === k).map((c) => c.nome || c.id).join(", ")) + "</td></tr>").join("")
+    : '<tr><td colspan="3" class="vazio">Ninguém indicado (preencha “Indicado por” nos clientes).</td></tr>';
+}
+
+$("tbodyCli").addEventListener("click", async (ev) => {
+  const bSave = ev.target.closest("[data-save]");
+  const bDel = ev.target.closest("[data-del]");
+  if (bSave) {
+    const id = bSave.getAttribute("data-save");
+    const dados = {};
+    document.querySelectorAll('[data-id="' + CSS.escape(id) + '"]').forEach((i) => { dados[i.getAttribute("data-campo")] = i.value.trim(); });
+    try { await setDoc(doc(db, "usuarios", id), dados, { merge: true }); $("s-" + CSS.escape(id)).textContent = "✓ salvo"; }
+    catch (e) { $("s-" + CSS.escape(id)).textContent = e.message; }
+  } else if (bDel) {
+    const id = bDel.getAttribute("data-del");
+    if (confirm("Excluir " + id + "?")) { try { await deleteDoc(doc(db, "usuarios", id)); } catch (e) { alert(e.message); } }
+  }
+});
+
+$("btnSalvarNovo").addEventListener("click", async () => {
+  $("novoErro").textContent = "";
+  const email = $("fEmail").value.trim().toLowerCase();
+  if (!email) { $("novoErro").textContent = "E-mail é obrigatório."; return; }
+  try {
+    const a2 = getAuth(app2);
+    if (!a2.currentUser) { try { await signInAnonymously(a2); } catch { /* anônimo pode estar bloqueado nas regras; segue direto */ } }
+    await createUserWithEmailAndPassword(a2, email, $("fSenha").value || "iptv123");
+    await setDoc(doc(db, "usuarios", email), {
+      userIptv: $("fUserIptv").value.trim(),
+      passIptv: $("fPassIptv").value.trim(),
+      expiracao: $("fExpiracao").value.trim(),
+      nome: $("fNome").value.trim(),
+      indicadoPor: $("fIndicado").value.trim().toLowerCase(),
+    });
+    ["fEmail", "fSenha", "fNome", "fUserIptv", "fPassIptv", "fExpiracao", "fIndicado"].forEach((i) => { $(i).value = ""; });
+    $("formNovo").hidden = true;
+  } catch (e) {
+    $("novoErro").textContent = (e.code === "auth/email-already-in-use" ? "E-mail já existe — edite a linha dele. " : "") + (e.message || e.code);
+  }
+});
+</script>
+</body>
+</html>

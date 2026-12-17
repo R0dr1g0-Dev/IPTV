@@ -31,3 +31,5 @@ _tmp/
 # web
 webapp/node_modules/
 webapp/__pycache__/
+
+.avisa_msg.tmp
