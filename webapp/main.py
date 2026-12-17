@@ -57,7 +57,7 @@ def shark_https(u):
 
 def _fetch(alvo, method, body, headers):
     req = urllib.request.Request(alvo, data=body, method=method, headers=headers)
-    return urllib.request.urlopen(req, timeout=45)
+    return urllib.request.urlopen(req, timeout=60)
 
 
 def _corpo_reescrito(txt, ctype, alvo):
@@ -127,7 +127,10 @@ def app(environ, start_response):
             if e.code in (503, 403):
                 h2 = dict(headers)
                 h2['User-Agent'] = UA_BROWSER
-                r = _fetch(alvo, method, body, h2)
+                try:
+                    r = _fetch(alvo, method, body, h2)
+                except urllib.error.HTTPError as e2:
+                    r = e2  # repassa o erro do alvo (503 do zed7 etc.), não 502
             else:
                 r = e  # repassa status/corpo do alvo (400 do identitytoolkit etc.)
         ctype = (r.headers.get('content-type') or '')

@@ -127,7 +127,12 @@
     /* Tizen: o widget roda do servidor interno (não existe /proxy/) e o
      * <access origin="*"/> do config.xml já libera o cross-origin → fetch DIRECTO. */
     if (window.tizen) return u;
-    if (location.protocol === 'https:') return '/api/proxy?u=' + cripto(u);
+    if (location.protocol === 'https:') {
+      /* T423/T424 — zed7/bin2 bloqueiam IP de datacenter (503): em https
+       * voltam DIRECTO e o service worker busca (IP residencial passa). */
+      if (/zed7\.top|bin2\.painelr\.top/i.test(u)) return u;
+      return '/api/proxy?u=' + cripto(u);
+    }
     if (ehLocal()) return '/proxy/' + cripto(u);
     /* T419 — http remoto (GitHub Pages): stream DIRECTO; o resto pelo proxy absoluto */
     return HOSTS_DIRECTOS.test(u) ? u : PROXY_ABS + '/api/proxy?u=' + cripto(u);
