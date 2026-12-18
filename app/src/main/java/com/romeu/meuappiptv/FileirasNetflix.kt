@@ -18,7 +18,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.romeu.meuappiptv.data.AppDatabase
@@ -58,6 +61,14 @@ fun FileirasNetflix(
         )
     }
     val porGenero = remember { mutableStateMapOf<Int, List<JSONObject>>() }
+    // T433 P2 — busca na tela das fileiras: a gaveta de busca (CaixaDeBusca,
+    // com o teclado QWERTY na TV) filtra as fileiras pelo texto digitado.
+    var busca by remember { mutableStateOf("") }
+    fun bateBuscaFileira(j: JSONObject, t: String): Boolean {
+        if (t.isBlank()) return true
+        val nome = j.optString(if (isSerie) "name" else "title")
+        return nome.contains(t.trim(), ignoreCase = true)
+    }
     LaunchedEffect(tipo) {
         porGenero.clear()
         generos.forEach { (gid, _) ->
@@ -67,6 +78,7 @@ fun FileirasNetflix(
     }
     val top10 = porGenero.values.firstOrNull { it.size >= 10 }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        CaixaDeBusca(textoBusca = busca, onTextoMudou = { busca = it })
         if (top10 != null) {
             SecaoHeader(if (isSerie) "Top 10 Séries" else "Top 10 Filmes")
             LazyRow(
@@ -82,7 +94,8 @@ fun FileirasNetflix(
             }
         }
         generos.forEach { (gid, nome) ->
-            val lista = porGenero[gid] ?: return@forEach
+            val lista = (porGenero[gid] ?: emptyList()).filter { bateBuscaFileira(it, busca) }
+            if (lista.isEmpty()) return@forEach
             SecaoHeader(nome)
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),

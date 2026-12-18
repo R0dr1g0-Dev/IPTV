@@ -158,7 +158,8 @@ fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)?
     // de foco, mantendo a escala 1.07/180 ms + borda âmbar 2 dp aprovadas no T19.
     // Card não focado vira nó "burro" (sem hover, sem segundo estado).
     val configFoco = LocalConfiguration.current
-    val ehTvFoco = remember(configFoco) { configFoco.smallestScreenWidthDp >= 600 }
+    val ehTvFoco = remember(configFoco) { configFoco.smallestScreenWidthDp >= 600 ||
+        (configFoco.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION }
     if (ehTvFoco) {
         var focado by remember { mutableStateOf(false) }
         val escalaFoco by animateFloatAsState(

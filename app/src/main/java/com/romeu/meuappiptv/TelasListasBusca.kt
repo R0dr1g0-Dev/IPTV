@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,6 +62,7 @@ import coil.compose.AsyncImage
 import com.romeu.meuappiptv.data.AppDatabase
 import com.romeu.meuappiptv.ui.theme.AmbarPrimario
 import com.romeu.meuappiptv.ui.theme.NoiteSuperficie
+import com.romeu.meuappiptv.ui.theme.NoiteBorda
 import com.romeu.meuappiptv.ui.theme.NoiteSuperficieAlt
 import com.romeu.meuappiptv.ui.theme.RoxoIA
 import com.romeu.meuappiptv.ui.theme.TextoSobreAmbar
@@ -714,7 +717,8 @@ fun CaixaDeBusca(
     val focoBusca = remember { FocusRequester() }
     val viewBusca = LocalView.current
     val cfgB4 = LocalConfiguration.current
-    val ehTvB4 = cfgB4.smallestScreenWidthDp >= 600 // B4 — TV = gaveta lateral
+    val ehTvB4 = cfgB4.smallestScreenWidthDp >= 600 ||
+        (cfgB4.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION // B4 — TV = gaveta lateral (720p@240dpi dá swDp 480 → uiMode também conta)
     fun esconderTeclado() {
         runCatching {
             (viewBusca.context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
@@ -831,6 +835,15 @@ fun CaixaDeBusca(
                     placeholder = { Text("O que vamos assistir?", color = TextoSuave) },
                 )
                 Spacer(Modifier.height(10.dp))
+                TecladoOnScreenTv(onTecla = { t ->
+                    when (t) {
+                        "⌫" -> onTextoMudou(textoBusca.dropLast(1))
+                        "LIMPAR" -> onTextoMudou("")
+                        "OK" -> fecharB4()
+                        else -> onTextoMudou(textoBusca + t)
+                    }
+                })
+                Spacer(Modifier.height(10.dp))
                 Text(
                     "Digite 5+ letras para filtrar — vazio mostra tudo.",
                     color = TextoSuave, fontSize = 11.sp,
@@ -845,6 +858,59 @@ fun CaixaDeBusca(
             }
         }
         LaunchedEffect(Unit) { onFocusChanged(true); runCatching { focoDrawer.requestFocus() } }
+    }
+}
+
+// ---------------------------------------------------------------- TecladoOnScreenTv
+/** T433 P2 — mini teclado QWERTY na tela (ref viral do Rodrigo) para a
+ * TVBox: teclas navegáveis pelo D-pad (foco âmbar), complementam o IME
+ * do sistema na gaveta de busca. marcadores: ⌫ apaga, LIMPAR limpa, OK fecha. */
+@Composable
+fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
+    val linhas = listOf(
+        listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
+        listOf("a", "s", "d", "f", "g", "h", "j", "k", "l", "-"),
+        listOf("z", "x", "c", "v", "b", "n", "m", "1", "2", "3"),
+        listOf("4", "5", "6", "7", "8", "9", "0", " ", "⌫")
+    )
+    Column(Modifier.fillMaxWidth()) {
+        linhas.forEach { linha ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                linha.forEach { k -> TeclaTv(k) { onTecla(k) } }
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            TeclaTv("LIMPAR", Modifier.weight(1f)) { onTecla("LIMPAR") }
+            TeclaTv("OK", Modifier.weight(1f)) { onTecla("OK") }
+        }
+    }
+}
+
+@Composable
+private fun TeclaTv(rotulo: String, modifier: Modifier = Modifier, on: () -> Unit) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(NoiteSuperficieAlt)
+            .border(1.dp, NoiteBorda, RoundedCornerShape(8.dp))
+            .efeitoFocoUniversal(onClick = on)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            rotulo,
+            color = TextoPrincipal,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.widthIn(min = 18.dp),
+            textAlign = TextAlign.Center
+        )
     }
 }
 

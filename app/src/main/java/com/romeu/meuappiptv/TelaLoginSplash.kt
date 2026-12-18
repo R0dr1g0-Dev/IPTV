@@ -184,6 +184,9 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
             when {
                 st == "ok" && snap != null -> {
                     qrStatus = "Celular confirmou — entrando…"
+                    // T433 P3-b — a mesma sessão vira o CONTROLE do celular:
+                    // a TV escuta `controle` nesse doc para sempre.
+                    prefs.edit().putString("SESSAO_TV", id).apply()
                     entrarCom(
                         snap.getString("userIptv").orEmpty(),
                         snap.getString("passIptv").orEmpty(),

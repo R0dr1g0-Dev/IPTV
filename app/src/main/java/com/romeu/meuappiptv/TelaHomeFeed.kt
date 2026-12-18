@@ -371,7 +371,8 @@ fun TelaHome(
                     // T432 — na TVBox o slide gira MAIS devagar e SEM tween
                     // (scrollToPage): menos frames animados no GPU fraco da caixa.
                     val confHero = LocalConfiguration.current
-                    val ehTvHero = remember(confHero) { confHero.smallestScreenWidthDp >= 600 }
+                    val ehTvHero = remember(confHero) { confHero.smallestScreenWidthDp >= 600 ||
+                        (confHero.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION }
                     LaunchedEffect(abaHero, slidesHero) {
                         while (true) {
                             delay(if (ehTvHero) 12000 else 6000)
