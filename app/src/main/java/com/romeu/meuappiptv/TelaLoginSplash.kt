@@ -41,6 +41,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import android.net.Uri
 import android.widget.VideoView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.ui.PlayerView
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,22 +70,42 @@ import androidx.compose.foundation.layout.fillMaxHeight
 
 @Composable
 fun TelaSplash(ehTelevisao: Boolean, onVideoEnded: () -> Unit) {
-    // T431 — splash em VÍDEO (marca Romi Play): o mp4 gerado substitui o
-    // splash Compose antigo (gradiente + partículas + logo). VideoView toca o
-    // raw completo; terminou/falhou/6 s sem carregar → libera o app (o
-    // onVideoEnded do MainActivity é idempotente: só liga um boolean).
+    // T432 — splash em vídeo (marca Romi Play). O VideoView tocava SÓ SOM na
+    // TVBox (superfície preta embaixo do Compose — o mesmo bug do drama no
+    // celular, B2): aqui vai ExoPlayer + PlayerView (SurfaceView na TV, leve;
+    // TextureView no celular). SEM som (pedido Rodrigo). O log do 1º frame
+    // ("Splash 1º frame em Xms") diz quando o efeito começa. Terminou / erro /
+    // 6 s sem decoder → libera o app (onVideoEnded é idempotente).
+    var exoRef by remember { mutableStateOf<androidx.media3.exoplayer.ExoPlayer?>(null) }
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
-                VideoView(ctx).apply {
-                    setBackgroundColor(android.graphics.Color.BLACK)
-                    setOnPreparedListener { it.start() }
-                    setOnCompletionListener { onVideoEnded() }
-                    setOnErrorListener { _, _, _ -> onVideoEnded(); true }
-                    setVideoURI(Uri.parse("android.resource://" + ctx.packageName + "/" + R.raw.splash_video))
-                }
-            }
+                val t0 = System.currentTimeMillis()
+                val pv = if (ehTelevisao) PlayerView(ctx)
+                else android.view.LayoutInflater.from(ctx).inflate(R.layout.player_drama_texture, null) as PlayerView
+                val exo = androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build()
+                exo.volume = 0f
+                pv.player = exo
+                pv.useController = false
+                exoRef = exo
+                exo.addListener(object : Player.Listener {
+                    override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                        Log.i("APP_DEBUG", "Splash 1º frame em " + (System.currentTimeMillis() - t0) + " ms (" + videoSize.width + "x" + videoSize.height + ")")
+                    }
+                    override fun onPlaybackStateChanged(state: Int) {
+                        if (state == Player.STATE_ENDED) onVideoEnded()
+                    }
+                    override fun onPlayerError(e: androidx.media3.common.PlaybackException) {
+                        onVideoEnded()
+                    }
+                })
+                exo.setMediaItem(MediaItem.fromUri("android.resource://" + ctx.packageName + "/" + R.raw.splash_video))
+                exo.prepare()
+                exo.playWhenReady = true
+                pv
+            },
+            onRelease = { exoRef?.release(); exoRef = null },
         )
         // rede de segurança: se o decoder da box travar, libera mesmo assim
         LaunchedEffect(Unit) {

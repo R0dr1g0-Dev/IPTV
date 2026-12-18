@@ -337,6 +337,14 @@ fun TelaDeVideoInterno(
             )
         ) {
             AndroidView(factory = { ctx ->
+                // T432 — log do 1º frame: mede quando o efeito (imagem) começa
+                // após abrir o player (= clique no play), pedido do Rodrigo.
+                val t0Player = System.currentTimeMillis()
+                exoPlayer.addListener(object : Player.Listener {
+                    override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
+                        Log.i("APP_DEBUG", "Player 1º frame em " + (System.currentTimeMillis() - t0Player) + " ms após abrir (" + videoSize.width + "x" + videoSize.height + ")")
+                    }
+                })
             androidx.media3.ui.PlayerView(ctx).apply {
                 player = exoPlayer
                 useController = !isTvLayout && !isCanal

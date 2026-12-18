@@ -1,3 +1,10 @@
+> ## 🔇 T432 — Splash: vídeo APARECE na TVBox, sem som (17/12)
+> Rodrigo (TG): "o vídeo não está aparecendo, só tela preta com som; pode remover o som, limitar a animação, veja quando começa aquele efeito (após o clique no play)".
+> - [x] **Causa**: o `VideoView` (SurfaceView) sumia embaixo do Compose na caixa — tocava só som (mesmo bug do drama no celular, B2). Splash virou **ExoPlayer + PlayerView** (SurfaceView na TV, TextureView no celular), `volume = 0f` (sem som), `useController = false`; STATE_ENDED/erro → libera o app; 6 s de rede de segurança. `onRelease` solta o ExoPlayer.
+> - [x] **Quando começa o efeito**: log `APP_DEBUG: Splash 1º frame em 2067 ms (720x1280)` na caixa + frame do vídeo visível no screencap (`_tmp/tv432_splash.png`, triângulo âmbar da marca). O player de canal/vod ganhou o mesmo log (`Player 1º frame em X ms após abrir`) — sai no logcat quando Rodrigo jogar o play.
+> - [x] Boot interno segue ~6,2 s = init (~1,6 s) + espera do vídeo (termina ~6 s) — é o splash doing o trabalho; scroll/heap inalterados do T431.
+> - [ ] Rodrigo confirma na TV: vídeo aparece, sem som.
+
 > ## 🎬 T431 — SPASH VÍDEO + MARCA ROMI PLAY + TVBox (17/12)
 > Rodrigo: "splash substituir por esse mp4, todos ícones também, verifica se a TVBox melhorou, instala nela".
 > - [x] **Splash em vídeo**: `res/raw/splash_video.mp4` (o `media-generation-romi-play-splash-v4-0…mp4` de Downloads, 972 KB) substitui o splash Compose (gradiente+partículas+logo) — `TelaSplash` agora toca via `VideoView`/`AndroidView`; terminou/falhou/6 s → libera (`onVideoEnded` idempotente). MainActivity espera o vídeo em **qualquer** tela (não só celular).

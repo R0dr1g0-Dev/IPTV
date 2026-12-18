@@ -32,6 +32,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -368,11 +369,16 @@ fun TelaHome(
                     // Auto-scroll 6s (pausa durante o arrasto) — sempre pra FRENTE;
                     // no fim de 50 ciclos recentra invisível (conteúdo idêntico módulo n).
                     LaunchedEffect(abaHero, slidesHero) {
+                        // T432 — na TVBox o slide gira MAIS devagar e SEM tween
+                        // (scrollToPage): menos frames animados no GPU fraco da caixa.
+                        val ehTvHero = LocalConfiguration.current.smallestScreenWidthDp >= 600
                         while (true) {
-                            delay(6000)
+                            delay(if (ehTvHero) 12000 else 6000)
                             if (nHero > 1 && pagerState.currentPageOffsetFraction == 0f) {
                                 if (pagerState.currentPage >= (meioHero + 50) * nHero) {
                                     pagerState.scrollToPage(meioHero * nHero)
+                                } else if (ehTvHero) {
+                                    pagerState.scrollToPage(pagerState.currentPage + 1)
                                 } else {
                                     pagerState.animateScrollToPage(pagerState.currentPage + 1)
                                 }
