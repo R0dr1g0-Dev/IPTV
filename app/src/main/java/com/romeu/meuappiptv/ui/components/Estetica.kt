@@ -78,6 +78,12 @@ import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SportsSoccer
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TheaterComedy
+import androidx.compose.material.icons.filled.Toys
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
@@ -713,6 +719,91 @@ fun NavPillsTV(abaAtiva: Int, onAbaChange: (Int) -> Unit, modifier: Modifier = M
                     )
                 }
             }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- MenuTopoTV
+/** T433 P1 — menu NO TOPO da TVBox (pedido Rodrigo: "os menus irem para
+ * cima"): pills ícone+label em coluna única (Filmes/Séries/Dramas já são
+ * nível 1 desde o T41), âmbar no ativo, busca/configurações à direita.
+ * Substitui o NavigationRail lateral; o celular mantém a nav de baixo. */
+@Composable
+fun MenuTopoTV(
+    abaAtiva: Int,
+    subDescobrir: Int,
+    aoMudar: (aba: Int, sub: Int?) -> Unit,
+    mostrarKids: Boolean = false,
+    onBusca: () -> Unit = {},
+    onConfig: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    data class ItemTopo(val nome: String, val icone: ImageVector, val aba: Int, val sub: Int?)
+    val base = listOf(
+        ItemTopo("Início", Icons.Filled.Home, 0, null),
+        ItemTopo("TV", Icons.Filled.LiveTv, 1, null),
+        ItemTopo("Filmes", Icons.Filled.Movie, 2, 0),
+        ItemTopo("Séries", Icons.Filled.Tv, 2, 1),
+        ItemTopo("Dramas", Icons.Filled.TheaterComedy, 2, 2),
+        ItemTopo("Jogos", Icons.Filled.SportsSoccer, 3, null),
+    )
+    val itens = if (mostrarKids) base + ItemTopo("Kids", Icons.Filled.Toys, 5, null) else base
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Movie, contentDescription = null, tint = AmbarPrimario, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(6.dp))
+        itens.forEach { item ->
+            val ativo = item.aba == abaAtiva && (item.sub == null || (abaAtiva == 2 && subDescobrir == item.sub))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
+                    .border(1.dp, if (ativo) AmbarPrimario else NoiteBorda, RoundedCornerShape(50))
+                    .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub) })
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(item.icone, contentDescription = item.nome, tint = if (ativo) TextoSobreAmbar else TextoSuave, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        item.nome,
+                        color = if (ativo) TextoSobreAmbar else TextoSuave,
+                        fontSize = 12.sp,
+                        fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.07f))
+                .border(1.dp, NoiteBorda, RoundedCornerShape(50))
+                .efeitoFocoUniversal(onClick = onBusca)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Search, contentDescription = "Buscar", tint = TextoSuave, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Buscar", color = TextoSuave, fontSize = 12.sp)
+            }
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.07f))
+                .border(1.dp, NoiteBorda, RoundedCornerShape(50))
+                .efeitoFocoUniversal(onClick = onConfig)
+                .padding(horizontal = 9.dp, vertical = 7.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.Settings, contentDescription = "Configurações", tint = TextoSuave, modifier = Modifier.size(17.dp))
         }
     }
 }

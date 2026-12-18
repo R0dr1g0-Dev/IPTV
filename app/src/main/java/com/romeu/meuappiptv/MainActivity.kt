@@ -1459,84 +1459,20 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                             agruparListaCanais = agruparCanais
                         )
                     } else if (isTvLayout) {
-                        // 📺 MODO TV: Layout Horizontal com Menu Lateral (NavigationRail)
-                        Row(modifier = Modifier.fillMaxSize().background(TemaApp.paleta.barra)) {
-                            NavigationRail(
-                                containerColor = Color.Transparent,
-                                header = {
-                                    Icon(Icons.Default.Movie, contentDescription = null, tint = AmbarPrimario, modifier = Modifier.padding(vertical = 16.dp))
-                                }
-                            ) {
-                                // 🎨 Paleta A — rail com âmbar na aba ativa (T33: accent/soft da paleta viva)
-                                val railItens = NavigationRailItemDefaults.colors(
-                                    indicatorColor = TemaApp.paleta.accentSoft,
-                                    selectedIconColor = AmbarPrimario,
-                                    selectedTextColor = TextoPrincipal,
-                                    // T15 — "ícones apagados" na TV: cinza médio sumia
-                                    // no painel à distância → inativos mais claros
-                                    unselectedIconColor = TextoSuave,
-                                    unselectedTextColor = TextoSuave
-                                )
-                                NavigationRailItem(
-                                    selected = abaAtiva == 0,
-                                    onClick = { abaAtiva = 0 },
-                                    icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                                    label = { Text("Início", fontSize = 10.sp) },
-                                    colors = railItens,
-                                    modifier = Modifier.efeitoFocoUniversal(onClick = { abaAtiva = 0 })
-                                )
-                                NavigationRailItem(
-                                    selected = abaAtiva == 1,
-                                    onClick = { abaAtiva = 1 },
-                                    icon = { Icon(Icons.Filled.LiveTv, contentDescription = null) },
-                                    label = { Text("TV", fontSize = 10.sp) },
-                                    colors = railItens,
-                                    modifier = Modifier.efeitoFocoUniversal(onClick = { abaAtiva = 1 })
-                                )
-                                // T41 (T34-Alta 1) — navegação de 1 NÍVEL na TV: o "Descobrir"
-                                // como contêiner morre; Filmes/Séries/Dramas sobem pro rail
-                                // (abaAtiva=2 + abaDescobrir=i). Antes eram 4 níveis até um pôster.
-                                listOf(
-                                    Triple("Filmes", Icons.Filled.Movie, 0),
-                                    Triple("Séries", Icons.Filled.Tv, 1),
-                                    Triple("Dramas", Icons.Filled.TheaterComedy, 2)
-                                ).forEach { (nomeRail, iconeRail, subRail) ->
-                                    NavigationRailItem(
-                                        selected = abaAtiva == 2 && abaDescobrir == subRail,
-                                        onClick = { abaAtiva = 2; abaDescobrir = subRail; filtroSeries = null },
-                                        icon = { Icon(iconeRail, contentDescription = null) },
-                                        label = { Text(nomeRail, fontSize = 10.sp) },
-                                        colors = railItens,
-                                        modifier = Modifier.efeitoFocoUniversal(onClick = { abaAtiva = 2; abaDescobrir = subRail; filtroSeries = null })
-                                    )
-                                }
-                                NavigationRailItem(
-                                    selected = abaAtiva == 3,
-                                    onClick = { abaAtiva = 3 },
-                                    icon = { Icon(Icons.Filled.SportsSoccer, contentDescription = null) },
-                                    label = { Text("Jogos", fontSize = 10.sp) },
-                                    colors = railItens,
-                                    modifier = Modifier.efeitoFocoUniversal(onClick = { abaAtiva = 3 })
-                                )
-                                NavigationRailItem(
-                                    selected = abaAtiva == 4,
-                                    onClick = { abaAtiva = 4 },
-                                    icon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                                    label = { Text("Perfil", fontSize = 10.sp) },
-                                    colors = railItens,
-                                    modifier = Modifier.efeitoFocoUniversal(onClick = { abaAtiva = 4 })
-                                )
-                                if (temCriancasNav) {
-                                    NavigationRailItem(
-                                        selected = abaAtiva == 5,
-                                        onClick = { abaAtiva = 5 },
-                                        icon = { Icon(Icons.Filled.Toys, contentDescription = null) },
-                                        label = { Text("Kids", fontSize = 10.sp) },
-                                        colors = railItens,
-                                        modifier = Modifier.efeitoFocoUniversal(onClick = { abaAtiva = 5 })
-                                    )
-                                }
-                            }
+                        // 📺 MODO TV: T433 P1 — menu NO TOPO (pedido Rodrigo) no
+                        // lugar do NavigationRail lateral; conteúdo embaixo.
+                        Column(modifier = Modifier.fillMaxSize().background(TemaApp.paleta.barra)) {
+                            MenuTopoTV(
+                                abaAtiva = abaAtiva,
+                                subDescobrir = abaDescobrir,
+                                aoMudar = { a, s ->
+                                    abaAtiva = a
+                                    if (s != null) { abaDescobrir = s; filtroSeries = null }
+                                },
+                                mostrarKids = temCriancasNav,
+                                onBusca = { telaEstado = "busca_ai" },
+                                onConfig = { telaEstado = "configuracoes" },
+                            )
                             Box(modifier = Modifier.weight(1f)) {
                                 // T21 — fundo da home repaginada na TV (antes só o mobile tinha)
                                 // T41 (T34-Média): modo LEVE na box 2 GB → fundo chapado (sem gradiente)
