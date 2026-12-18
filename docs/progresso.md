@@ -3,7 +3,10 @@
 > - [x] **Causa**: o `VideoView` (SurfaceView) sumia embaixo do Compose na caixa — tocava só som (mesmo bug do drama no celular, B2). Splash virou **ExoPlayer + PlayerView** (SurfaceView na TV, TextureView no celular), `volume = 0f` (sem som), `useController = false`; STATE_ENDED/erro → libera o app; 6 s de rede de segurança. `onRelease` solta o ExoPlayer.
 > - [x] **Quando começa o efeito**: log `APP_DEBUG: Splash 1º frame em 2067 ms (720x1280)` na caixa + frame do vídeo visível no screencap (`_tmp/tv432_splash.png`, triângulo âmbar da marca). O player de canal/vod ganhou o mesmo log (`Player 1º frame em X ms após abrir`) — sai no logcat quando Rodrigo jogar o play.
 > - [x] Boot interno segue ~6,2 s = init (~1,6 s) + espera do vídeo (termina ~6 s) — é o splash doing o trabalho; scroll/heap inalterados do T431.
-> - [ ] Rodrigo confirma na TV: vídeo aparece, sem som.
+> - [x] **Rodrigo confirma na TV: vídeo aparece, sem som.** Prints mandados no TG (`tv432_p1_splash/p2_home/p3_player.png`): splash em vídeo, home logada com a marca, player tocando (log `Player 1º frame em 4556 ms após abrir (1728x720)`).
+> - [x] **Pendência da expiração MATOU o boot**: Firestore `expiracao=17/12/2026` venceu → tela "Plano vencido" na TVBox (e "Tentar de novo" só relê a pref, não re-busca). Renovei por REST Firestore (`PATCH usuarios/drigoronet1@gmail.com` expiracao=**17/01/2027**, 200) + re-login na caixa (a pref EXPIRACAO só atualiza no login). Pendência do admin.html: seguir assim renovando mensalmente por REST se o Rodrigo não abrir o admin.
+> - [x] Hero carousel na TV: auto-scroll 12 s **sem tween** (scrollToPage) — "limitar a animação" do pedido; foco já é leve (T41).
+> - [ ]pegadinha avisa.sh: caption com acento via argv do MSYS → Telegram 400 "strings must be encoded in UTF-8"; legenda ASCII-only passa.
 
 > ## 🎬 T431 — SPASH VÍDEO + MARCA ROMI PLAY + TVBox (17/12)
 > Rodrigo: "splash substituir por esse mp4, todos ícones também, verifica se a TVBox melhorou, instala nela".
