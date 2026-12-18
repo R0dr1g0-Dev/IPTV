@@ -38,6 +38,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import android.net.Uri
+import android.widget.VideoView
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,62 +67,27 @@ import androidx.compose.foundation.layout.fillMaxHeight
 
 @Composable
 fun TelaSplash(ehTelevisao: Boolean, onVideoEnded: () -> Unit) {
-    // Splash moderno em Compose (sem vídeo) — Paleta A
-    val alpha = remember { Animatable(0f) }
-    val scale = remember { Animatable(0.85f) }
-    
-    LaunchedEffect(Unit) {
-        alpha.animateTo(1f, animationSpec = tween(800, delayMillis = 200))
-        scale.animateTo(1f, animationSpec = spring(dampingRatio = 0.7f))
-        // Duração mínima do splash: 2s
-        delay(1200)
-        onVideoEnded()
-    }
-    
-    Box(modifier = Modifier.fillMaxSize()) {
-        // Fundo gradiente + partículas
-        FundoGradienteNoite(Modifier.fillMaxSize())
-        ParticulasEstrelas(Modifier.fillMaxSize())
-        
-        // Logo central animado
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .alpha(alpha.value)
-                .scale(scale.value),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            LogoMeuIPTV(
-                tamanhoMark = if (ehTelevisao) 72.dp else 56.dp,
-                tamanhoTitulo = if (ehTelevisao) 30f else 24f,
-                subtitulo = "SEU CINEMA PESSOAL"
-            )
-            Spacer(Modifier.height(40.dp))
-            
-            // Loading bar fina âmbar
-            Box(
-                modifier = Modifier
-                    .width(120.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Color.White.copy(alpha = 0.1f))
-            ) {
-                val shimmerOffset = remember { Animatable(-120f) }
-                LaunchedEffect(Unit) {
-                    while (true) {
-                        shimmerOffset.animateTo(120f, animationSpec = infiniteRepeatable(tween(1000), RepeatMode.Restart))
-                    }
+    // T431 — splash em VÍDEO (marca Romi Play): o mp4 gerado substitui o
+    // splash Compose antigo (gradiente + partículas + logo). VideoView toca o
+    // raw completo; terminou/falhou/6 s sem carregar → libera o app (o
+    // onVideoEnded do MainActivity é idempotente: só liga um boolean).
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                VideoView(ctx).apply {
+                    setBackgroundColor(android.graphics.Color.BLACK)
+                    setOnPreparedListener { it.start() }
+                    setOnCompletionListener { onVideoEnded() }
+                    setOnErrorListener { _, _, _ -> onVideoEnded(); true }
+                    setVideoURI(Uri.parse("android.resource://" + ctx.packageName + "/" + R.raw.splash_video))
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(0.6f)
-                        .offset(x = shimmerOffset.value.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Brush.horizontalGradient(listOf(AmbarPrimario.copy(alpha = 0.3f), AmbarPrimario, AmbarClaro)))
-                )
             }
+        )
+        // rede de segurança: se o decoder da box travar, libera mesmo assim
+        LaunchedEffect(Unit) {
+            delay(6000)
+            onVideoEnded()
         }
     }
 }
@@ -332,7 +300,7 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
             )
             Spacer(Modifier.height(30.dp))
 
-            Text("Acesso seguro · MeuAppIPTV", color = TextoSuave, fontSize = 11.sp)
+            Text("Acesso seguro · Romi Play", color = TextoSuave, fontSize = 11.sp)
             Spacer(Modifier.height(24.dp))
         }
     }

@@ -5,6 +5,7 @@ package com.romeu.meuappiptv.ui.components
 
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -56,6 +58,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.romeu.meuappiptv.efeitoFocoUniversal
+import com.romeu.meuappiptv.R
 import com.romeu.meuappiptv.ui.theme.AmbarGradiente
 import com.romeu.meuappiptv.ui.theme.AmbarPrimario
 import com.romeu.meuappiptv.ui.theme.NoiteSuperficie
@@ -158,20 +161,19 @@ fun ParticulasEstrelas(modifier: Modifier = Modifier, total: Int = 26, alphaMax:
 // ---------------------------------------------------------------- logo
 @Composable
 fun LogoMeuIPTV(modifier: Modifier = Modifier, tamanhoMark: Dp = 40.dp, tamanhoTitulo: Float = 18f, subtitulo: String? = null) {
+    // T431 — marca Romi Play: o mark oficial (logoA, o mesmo do ícone do app)
+    // + wordmark ROMI PLAY. Antes era caixa "▶" + "MEU IPTV".
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(
+        Image(
+            painter = painterResource(R.mipmap.ic_launcher),
+            contentDescription = "Romi Play",
             modifier = Modifier.size(tamanhoMark)
-                .clip(RoundedCornerShape(tamanhoMark * 0.28f))
-                .background(AmbarPrimario),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("▶", color = TextoSobreAmbar, fontSize = (tamanhoMark.value * 0.42f).sp, fontWeight = FontWeight.Bold)
-        }
+        )
         Spacer(Modifier.width(10.dp))
         Column {
             Row {
-                Text("MEU ", color = TextoPrincipal, fontSize = tamanhoTitulo.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
-                Text("IPTV", color = AmbarPrimario, fontSize = tamanhoTitulo.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                Text("ROMI ", color = TextoPrincipal, fontSize = tamanhoTitulo.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                Text("PLAY", color = AmbarPrimario, fontSize = tamanhoTitulo.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
             }
             if (subtitulo != null) {
                 Spacer(Modifier.height(2.dp))

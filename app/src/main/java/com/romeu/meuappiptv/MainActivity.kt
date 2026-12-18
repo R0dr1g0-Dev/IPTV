@@ -1156,13 +1156,12 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     val elapsed = System.currentTimeMillis() - startTime
                     if (elapsed < 1500) delay(1500 - elapsed)
                     
-                    // Se for celular, espera o vídeo de splash terminar
-                    if (!ehTelevisao) {
-                        var waitCount = 0
-                        while (!videoTerminou && waitCount < 30) { // Max 6s extra de espera
-                            delay(200)
-                            waitCount++
-                        }
+                    // T431 — espera o vídeo de splash terminar em QUALQUER tela
+                    // (a TVBox também mostra o vídeo agora); máx 6 s extra.
+                    var waitCount = 0
+                    while (!videoTerminou && waitCount < 30) { // Max 6s extra de espera
+                        delay(200)
+                        waitCount++
                     }
                     
                     telaEstado = "home"
