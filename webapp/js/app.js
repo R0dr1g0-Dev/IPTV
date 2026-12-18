@@ -1668,7 +1668,10 @@
   /* ---------- T433 P3-a — login por QR (celular confirma a TV) ---------- */
   function sessaoPendente() {
     var m = /[?&]sess=([A-Za-z0-9]+)/.exec(location.search);
-    return m ? m[1] : '';
+    if (m) return m[1];
+    /* T433 — a sessão confirmada fica no localStorage: o pad do controle
+     * sobrevive a reloads do site no celular (sem precisar do ?sess=). */
+    try { return localStorage.getItem('IPTV_WEB_SESSAO_TV') || ''; } catch (e) { return ''; }
   }
   function confirmarSessaoTv(s) {
     var id = sessaoPendente();
@@ -1690,7 +1693,11 @@
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.idToken },
       body: JSON.stringify(corpo)
     }).then(function (r) {
-      if (r.ok) toast('TV autorizada pelo celular ✓');
+      if (r.ok) {
+        toast('TV autorizada pelo celular ✓');
+        try { localStorage.setItem('IPTV_WEB_SESSAO_TV', id); } catch (e) {}
+        ligarControle();
+      }
     }).catch(function () {});
   }
 
@@ -1716,6 +1723,8 @@
     var pad = document.getElementById('controlePad');
     if (!pad || !sessaoPendente()) return;
     pad.hidden = false;
+    if (pad.dataset.wired) return; // listeners uma vez só
+    pad.dataset.wired = '1';
     Array.prototype.forEach.call(pad.querySelectorAll('[data-ctrl]'), function (b) {
       b.addEventListener('click', function () { mandarControle(b.getAttribute('data-ctrl')); });
     });
