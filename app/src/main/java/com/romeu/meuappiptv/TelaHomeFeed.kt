@@ -368,10 +368,10 @@ fun TelaHome(
                     }
                     // Auto-scroll 6s (pausa durante o arrasto) — sempre pra FRENTE;
                     // no fim de 50 ciclos recentra invisível (conteúdo idêntico módulo n).
+                    // T432 — na TVBox o slide gira MAIS devagar e SEM tween
+                    // (scrollToPage): menos frames animados no GPU fraco da caixa.
+                    val ehTvHero = remember { LocalConfiguration.current.smallestScreenWidthDp >= 600 }
                     LaunchedEffect(abaHero, slidesHero) {
-                        // T432 — na TVBox o slide gira MAIS devagar e SEM tween
-                        // (scrollToPage): menos frames animados no GPU fraco da caixa.
-                        val ehTvHero = LocalConfiguration.current.smallestScreenWidthDp >= 600
                         while (true) {
                             delay(if (ehTvHero) 12000 else 6000)
                             if (nHero > 1 && pagerState.currentPageOffsetFraction == 0f) {
