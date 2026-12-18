@@ -8,4 +8,6 @@
 > - [x] PEGADINHA density: TVBox 720p@240dpi = swDp 480 → todo `smallestScreenWidthDp >= 600` era FALSE na caixa (gaveta, hero 12 s sem tween e foco leve não ativavam). Corrigido: `swDp>=600 || uiMode==TELEVISION` (ehTvB4/ehTvHero/ehTvFoco).
 > - [x] KeyEvent: o constructor 3-arg não resolvia em Kotlin; usar 2-arg e dispatch no `rootView` (ComposeView isolada descartava o evento).
 > - [ ] P4 no site (fileiras no webapp) + respostas das perguntas em aberto do plano (ordem do menu, QR site vs app, teclas do controle).
+> - [x] **Feedback YouCine do Rodrigo (TG)**: gaveta de busca virou estilo YouCine — teclado encostado à ESQUERDA (scrim 0.12, não escurece), conteúdo à direita continua visível; com busca ativa a direita vira **grade de 4 colunas** dos resultados; sem busca = fileiras Netflix + Top 10.
+> - [x] Crash da grade: `LazyVerticalGrid` dentro de `Column(verticalScroll)` = altura infinita (FATAL em cada measure) → reescrito como `LazyColumn` com fileiras de Rows de 4 cards (peso 1).
 
