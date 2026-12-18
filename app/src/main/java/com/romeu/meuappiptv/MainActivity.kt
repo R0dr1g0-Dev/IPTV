@@ -70,6 +70,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -461,6 +462,51 @@ fun AppPrincipalLayout(engine: IPTVEngine, feedbackNumero: String, db: AppDataba
 
     val isTvLayout = remember(configuration) {
         (configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    }
+
+    // T433 P3-b — celular como CONTROLE: escuta `controle` no doc da sessão
+    // (SESSAO_TV gravado no login por QR) e despacha keyevents reais pro
+    // ComposeView — D-pad/BACK/PLAY do celular viram teclas na TV.
+    val viewControle = LocalView.current
+    run {
+        val sessaoControle = prefs.getString("SESSAO_TV", "") ?: ""
+        if (sessaoControle.isNotEmpty()) {
+            LaunchedEffect(sessaoControle) {
+                // sem view focada o dispatchKeyEvent não alcança o foco
+                // Compose — arma o foco na raiz pra receber o D-pad do celular.
+                runCatching { viewControle.requestFocus() }
+                var ultimo = ""
+                var ultimoTs = 0L
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    .collection("sessoes").document(sessaoControle)
+                    .addSnapshotListener { snap, _ ->
+                        val c = snap?.getString("controle").orEmpty()
+                        val ts = snap?.getLong("controleTs") ?: 0L
+                        if (c.isNotEmpty() && (c != ultimo || ts != ultimoTs)) {
+                            ultimo = c
+                            ultimoTs = ts
+                            android.util.Log.d("APP_DEBUG", "Controle celular: $c")
+                            val key = when (c) {
+                                "cima" -> android.view.KeyEvent.KEYCODE_DPAD_UP
+                                "baixo" -> android.view.KeyEvent.KEYCODE_DPAD_DOWN
+                                "esq" -> android.view.KeyEvent.KEYCODE_DPAD_LEFT
+                                "dir" -> android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+                                "ok" -> android.view.KeyEvent.KEYCODE_DPAD_CENTER
+                                "voltar" -> android.view.KeyEvent.KEYCODE_BACK
+                                "play" -> android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                                else -> -1
+                            }
+                            if (key > 0) {
+                                val k0 = android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, key)
+                                // decorView (rootView) alcança o foco Compose; a
+                                // ComposeView isolada descartava o evento.
+                                viewControle.rootView.dispatchKeyEvent(k0)
+                                viewControle.rootView.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, key))
+                            }
+                        }
+                    }
+            }
+        }
     }
 
     // Task IA: Estados persistentes para não perder conversa ao ver detalhes

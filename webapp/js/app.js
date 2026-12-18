@@ -1661,6 +1661,8 @@
     /* T433 P3-a — se o site abriu com ?sess=<id> (QR da TVBox), confirma o
      * login naquela TV: credenciais vão p/ Firestore sessoes/{id}. */
     if (sessaoPendente()) confirmarSessaoTv(s);
+    /* T433 P3-b — e o pad de controle aparece pra quem confirmou. */
+    ligarControle();
   }
 
   /* ---------- T433 P3-a — login por QR (celular confirma a TV) ---------- */
@@ -1690,6 +1692,33 @@
     }).then(function (r) {
       if (r.ok) toast('TV autorizada pelo celular ✓');
     }).catch(function () {});
+  }
+
+  /* T433 P3-b — o MESMO doc da sessão vira o controle: cada toque no pad
+   * grava `controle` (+ts) e a TV despacha o keyevent correspondente. */
+  function mandarControle(v) {
+    var id = sessaoPendente();
+    var s = lerSessao();
+    if (!id || !s || !s.idToken) return;
+    var url = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJETO +
+      '/databases/(default)/documents/sessoes/' + id +
+      '?updateMask.fieldPaths=controle&updateMask.fieldPaths=controleTs';
+    fetch(M3U.proxyFixo(url), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.idToken },
+      body: JSON.stringify({ fields: {
+        controle: { stringValue: v },
+        controleTs: { integerValue: String(Date.now()) }
+      } })
+    }).catch(function () {});
+  }
+  function ligarControle() {
+    var pad = document.getElementById('controlePad');
+    if (!pad || !sessaoPendente()) return;
+    pad.hidden = false;
+    Array.prototype.forEach.call(pad.querySelectorAll('[data-ctrl]'), function (b) {
+      b.addEventListener('click', function () { mandarControle(b.getAttribute('data-ctrl')); });
+    });
   }
 
   function msgLoginErr(e) {

@@ -309,3 +309,12 @@ body.eh-tv .jogoCard .time { font-size: 14px; }
 #btnAleatorio { color: var(--texto-dim); font-size: 20px; padding: 6px; border-radius: 10px; }
 #btnAleatorio:focus { outline: 3px solid var(--ambar); }
 body.eh-tv #btnAleatorio { font-size: 24px; }
+/* T433 P3-b — pad de controle no celular (sessao ?sess=) */
+#controlePad{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(10,10,14,.94);border-top:1px solid #26262e;padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}
+.controleTopo{color:#FFC65D;font-size:12px;font-weight:800;letter-spacing:.6px}
+.controleDpad{display:grid;grid-template-areas:". ctopo ." "cesq cok cdir" ". cbaixo .";gap:6px}
+.ctopo{grid-area:ctopo}.cok{grid-area:cok}.cbaixo{grid-area:cbaixo}.cesq{grid-area:cesq}.cdir{grid-area:cdir}
+.cbtn{min-width:64px;min-height:44px;border-radius:12px;border:1px solid #2e2e38;background:#1a1a22;color:#eee;font-size:16px}
+.cok{border-radius:999px;background:#FFC65D;color:#17130a;font-weight:800}
+.controleLinha{display:flex;gap:8px}
+.controleLinha .cbtn{font-size:13px;padding:8px 14px}
