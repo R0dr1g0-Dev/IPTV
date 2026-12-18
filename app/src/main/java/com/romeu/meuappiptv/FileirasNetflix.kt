@@ -14,6 +14,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.background
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.text.font.FontWeight
+import com.romeu.meuappiptv.ui.theme.NoiteSuperficie
+import com.romeu.meuappiptv.ui.theme.NoiteBorda
+import com.romeu.meuappiptv.ui.theme.AmbarPrimario
+import com.romeu.meuappiptv.ui.theme.TemaApp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -105,73 +115,117 @@ fun FileirasNetflix(
     // LazyColumn (e NÃO Column+verticalScroll): o LazyVerticalGrid dentro de
     // verticalScroll medira altura INFINITA e derrubava o app (T433 crash).
     // A grade de 4 colunas vira fileiras de Rows com 4 cards (peso 1 cada).
-    val linhasGrade = remember(filtrado) { filtrado.chunked(4) }
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { CaixaDeBusca(textoBusca = busca, onTextoMudou = { busca = it }) }
-        if (busca.isNotBlank()) {
-            if (filtrado.isEmpty()) {
-                item {
-                    Spacer(Modifier.height(30.dp))
-                    Text("Nada encontrado para “$busca”.", color = TextoSuave, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+    val linhasGrade = remember(filtrado) { filtrado.chunked(5) }
+    val conteudo: @Composable () -> Unit = {
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (busca.isNotBlank()) {
+                if (filtrado.isEmpty()) {
+                    item {
+                        Spacer(Modifier.height(30.dp))
+                        Text("Nada encontrado para “$busca”.", color = TextoSuave, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+                    }
+                } else {
+                    item { SecaoHeader("Resultados para “$busca”") }
+                    items(linhasGrade.size) { li ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            linhasGrade[li].forEach { j ->
+                                Column(
+                                    modifier = Modifier.weight(1f).efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) } })
+                                ) {
+                                    AsyncImage(
+                                        model = "https://image.tmdb.org/t/p/w342/${j.optString("poster_path")}",
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(8.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(j.optString(if (isSerie) "name" else "title"), color = TextoPrincipal, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            repeat(5 - linhasGrade[li].size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             } else {
-                item { SecaoHeader("Resultados para “$busca”") }
-                items(linhasGrade.size) { li ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        linhasGrade[li].forEach { j ->
-                            Column(
-                                modifier = Modifier.weight(1f).efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) } })
-                            ) {
-                                AsyncImage(
-                                    model = "https://image.tmdb.org/t/p/w342/${j.optString("poster_path")}",
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(8.dp)),
-                                    contentScale = ContentScale.Crop
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(j.optString(if (isSerie) "name" else "title"), color = TextoPrincipal, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (top10 != null) {
+                    item { SecaoHeader(if (isSerie) "Top 10 Séries" else "Top 10 Filmes") }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(start = 4.dp, end = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(top10.take(10).size) { i ->
+                                val j = top10[i]
+                                CardTop10(i + 1, heroSlideDe(j, engine, isSerie)) {
+                                    engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) }
+                                }
                             }
                         }
-                        repeat(4 - linhasGrade[li].size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
-            }
-        } else {
-            if (top10 != null) {
-                item { SecaoHeader(if (isSerie) "Top 10 Séries" else "Top 10 Filmes") }
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(start = 4.dp, end = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        items(top10.take(10).size) { i ->
-                            val j = top10[i]
-                            CardTop10(i + 1, heroSlideDe(j, engine, isSerie)) {
-                                engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) }
+                generos.forEach { (gid, nome) ->
+                    val lista = porGenero[gid] ?: emptyList()
+                    if (lista.isEmpty()) return@forEach
+                    item { SecaoHeader(nome) }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(lista.size) { i ->
+                                CardRecomendacao(lista[i], engine, ehTelevisao, onCliqueItem, isSerie = isSerie)
                             }
                         }
                     }
                 }
             }
-            generos.forEach { (gid, nome) ->
-                val lista = porGenero[gid] ?: emptyList()
-                if (lista.isEmpty()) return@forEach
-                item { SecaoHeader(nome) }
-                item {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(lista.size) { i ->
-                            CardRecomendacao(lista[i], engine, ehTelevisao, onCliqueItem, isSerie = isSerie)
-                        }
-                    }
-                }
-            }
+            item { Spacer(Modifier.height(48.dp)) }
         }
-        item { Spacer(Modifier.height(48.dp)) }
+    }
+    // T433 (Rodrigo): o layout DIVIDE a tela — 30% busca à esquerda (campo +
+    // teclado QWERTY sempre visíveis) | 70% filmes à direita. Os dois
+    // aparecem lado a lado, NADA sobreposto.
+    Row(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(0.30f)
+                .fillMaxHeight()
+                .background(NoiteSuperficie)
+                .padding(10.dp)
+        ) {
+            Text("Buscar", color = AmbarPrimario, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = busca,
+                onValueChange = { busca = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = { Text("O que vamos assistir?", color = TextoSuave, fontSize = 12.sp) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = TextoPrincipal,
+                    unfocusedTextColor = TextoPrincipal,
+                    focusedBorderColor = AmbarPrimario,
+                    unfocusedBorderColor = NoiteBorda,
+                    cursorColor = AmbarPrimario,
+                    focusedContainerColor = TemaApp.paleta.input,
+                    unfocusedContainerColor = TemaApp.paleta.input,
+                ),
+                shape = RoundedCornerShape(18.dp),
+            )
+            Spacer(Modifier.height(10.dp))
+            TecladoOnScreenTv(onTecla = { t ->
+                when (t) {
+                    "⌫" -> busca = busca.dropLast(1)
+                    "LIMPAR" -> busca = ""
+                    else -> busca += t
+                }
+            })
+            Spacer(Modifier.height(8.dp))
+            Text("Digite para filtrar — vazio mostra tudo.", color = TextoSuave, fontSize = 10.sp)
+        }
+        Box(Modifier.weight(0.70f).fillMaxHeight()) { conteudo() }
     }
 }

@@ -881,7 +881,7 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                linha.forEach { k -> TeclaTv(k) { onTecla(k) } }
+                linha.forEach { k -> TeclaTv(k, Modifier.weight(1f)) { onTecla(k) } }
             }
         }
         Row(
