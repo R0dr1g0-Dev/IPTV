@@ -1658,6 +1658,38 @@
   function aplicarSessao(s) {
     cfg.user = s.user; cfg.pass = s.pass;
     localStorage.setItem('IPTV_WEB_CFG', JSON.stringify(cfg));
+    /* T433 P3-a — se o site abriu com ?sess=<id> (QR da TVBox), confirma o
+     * login naquela TV: credenciais vão p/ Firestore sessoes/{id}. */
+    if (sessaoPendente()) confirmarSessaoTv(s);
+  }
+
+  /* ---------- T433 P3-a — login por QR (celular confirma a TV) ---------- */
+  function sessaoPendente() {
+    var m = /[?&]sess=([A-Za-z0-9]+)/.exec(location.search);
+    return m ? m[1] : '';
+  }
+  function confirmarSessaoTv(s) {
+    var id = sessaoPendente();
+    if (!id || !s || !s.idToken) return;
+    var url = 'https://firestore.googleapis.com/v1/projects/' + FB_PROJETO +
+      '/databases/(default)/documents/sessoes/' + id +
+      '?updateMask.fieldPaths=status&updateMask.fieldPaths=userIptv&updateMask.fieldPaths=passIptv' +
+      '&updateMask.fieldPaths=expiracao&updateMask.fieldPaths=nome&updateMask.fieldPaths=email';
+    var corpo = { fields: {
+      status: { stringValue: 'ok' },
+      userIptv: { stringValue: s.user || '' },
+      passIptv: { stringValue: s.pass || '' },
+      expiracao: { stringValue: s.expiracao || '' },
+      nome: { stringValue: s.nome || '' },
+      email: { stringValue: s.email || '' }
+    } };
+    fetch(M3U.proxyFixo(url), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.idToken },
+      body: JSON.stringify(corpo)
+    }).then(function (r) {
+      if (r.ok) toast('TV autorizada pelo celular ✓');
+    }).catch(function () {});
   }
 
   function msgLoginErr(e) {

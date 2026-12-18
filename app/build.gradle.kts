@@ -100,6 +100,8 @@ dependencies {
     // Networking / Images
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // T433 P3-a — QRCode de login pelo celular (sem UI, só encode)
+    implementation("com.google.zxing:core:3.5.3")
 
     // Otimização B6 — cofre de credenciais (EncryptedSharedPreferences + Keystore)
     implementation("androidx.security:security-crypto:1.0.0")

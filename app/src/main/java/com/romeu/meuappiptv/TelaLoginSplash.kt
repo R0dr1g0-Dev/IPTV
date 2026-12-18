@@ -8,6 +8,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.imePadding
@@ -137,6 +140,63 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
     val prefs = context.getSharedPreferences("MeuAppIPTV_Prefs", Context.MODE_PRIVATE)
     val auth = FirebaseAuth.getInstance()
     val firestore = FirebaseFirestore.getInstance()
+
+    // ── T433 P3-a — login pelo CELULAR: a TV mostra um QR; o celular abre
+    // o site Romi Play com ?sess=<id> (já logado) e confirma; as credenciais
+    // caem em Firestore sessoes/{id} e a TV entra sem digitar nada. ──
+    var modoQr by remember { mutableStateOf(false) }
+    var qrId by remember { mutableStateOf("") }
+    var qrBitmap by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var qrStatus by remember { mutableStateOf("") }
+
+    fun bitmapQr(texto: String, px: Int): android.graphics.Bitmap? = runCatching {
+        val m = com.google.zxing.qrcode.QRCodeWriter().encode(texto, com.google.zxing.BarcodeFormat.QR_CODE, px, px)
+        val b = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.RGB_565)
+        for (x in 0 until px) for (y in 0 until px) {
+            b.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+        }
+        b
+    }.getOrNull()
+
+    fun entrarCom(iptvUser: String, iptvPass: String, expiracao: String, nomeReal: String, emailReal: String) {
+        prefs.edit().apply {
+            putString("EXPIRACAO", expiracao)
+            putString("NOME_REAL", nomeReal)
+            putString("EMAIL_REAL", emailReal)
+            apply()
+        }
+        com.romeu.meuappiptv.data.CofreSenha.gravar(context, iptvUser, iptvPass)
+        onLoginClick(iptvUser, iptvPass, expiracao, nomeReal, emailReal, true)
+    }
+
+    LaunchedEffect(modoQr) {
+        if (!modoQr) return@LaunchedEffect
+        val id = java.util.UUID.randomUUID().toString().substring(0, 8)
+        qrId = id
+        val ref = firestore.collection("sessoes").document(id)
+        runCatching {
+            ref.set(mapOf("status" to "aguardando", "criadoEm" to System.currentTimeMillis(), "device" to "tvbox")).await()
+        }
+        qrBitmap = bitmapQr("https://romiplay.rj.r.appspot.com/?sess=" + id, 480)
+        qrStatus = "Aguardando o celular confirmar…"
+        ref.addSnapshotListener { snap, err ->
+            val st = snap?.getString("status").orEmpty()
+            when {
+                st == "ok" && snap != null -> {
+                    qrStatus = "Celular confirmou — entrando…"
+                    entrarCom(
+                        snap.getString("userIptv").orEmpty(),
+                        snap.getString("passIptv").orEmpty(),
+                        snap.getString("expiracao").orEmpty(),
+                        snap.getString("nome").orEmpty(),
+                        snap.getString("email").orEmpty()
+                    )
+                }
+                st == "recusado" -> qrStatus = "O celular recusou o login."
+                err != null -> qrStatus = "Sem Firestore: " + (err.message ?: "")
+            }
+        }
+    }
 
     fun fazerLogin() {
         isLoading = true
@@ -272,6 +332,27 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
             LogoMeuIPTV(tamanhoMark = 56.dp, tamanhoTitulo = 26f, subtitulo = "Seu cinema em um só lugar")
             Spacer(Modifier.height(40.dp))
 
+            if (modoQr) {
+                Spacer(Modifier.height(10.dp))
+                Text("ENTRAR COM O CELULAR", color = AmbarPrimario, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                Text("Escaneie com a câmera do celular — ou abra o site Romi Play logado.", color = TextoSuave, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(16.dp))
+                Box(
+                    modifier = Modifier.size(240.dp).clip(RoundedCornerShape(14.dp)).background(Color.White),
+                    contentAlignment = Alignment.Center
+                ) {
+                    qrBitmap?.let { Image(it.asImageBitmap(), contentDescription = "QRCode de login", modifier = Modifier.size(220.dp)) }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(qrStatus, color = TextoSuave, fontSize = 12.sp)
+                Spacer(Modifier.height(4.dp))
+                Text("sessão " + qrId, color = TextoSuave.copy(alpha = 0.6f), fontSize = 10.sp)
+                Spacer(Modifier.height(18.dp))
+                TextButton(onClick = { modoQr = false }) {
+                    Text("Voltar ao e-mail/senha", color = AmbarClaro, fontSize = 13.sp)
+                }
+            } else {
             CampoLogin(
                 labelo = "Email",
                 valor = email,
@@ -321,6 +402,13 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
                     .width(320.dp)
                     .efeitoFocoUniversal(onClick = { if (!isLoading && email.isNotBlank() && pass.isNotBlank()) fazerLogin() })
             )
+            Spacer(Modifier.height(16.dp))
+
+            // T433 P3-a — segunda opção de login: QR pro celular confirmar.
+            TextButton(onClick = { modoQr = true }) {
+                Text("Entrar com QR code (celular)", color = AmbarClaro, fontSize = 13.sp)
+            }
+            }
             Spacer(Modifier.height(30.dp))
 
             Text("Acesso seguro · Romi Play", color = TextoSuave, fontSize = 11.sp)
