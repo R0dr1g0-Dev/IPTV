@@ -338,18 +338,30 @@
   }
 
   function agendarMaisCards() {
-    if (elGridLive.__mais) return;
-    elGridLive.__mais = true;
-    var onScroll = function () {
-      var pertoDoFim = elMain.scrollTop + elMain.clientHeight > elMain.scrollHeight - 600;
-      if (pertoDoFim) {
+    // T433 — o sentinel de scroll não disparava no appspot (qual elemento
+    // rola varia); IntersectionObserver no viewport funciona em qualquer
+    // caso: sentinela de 4 px após os cards renderizados.
+    if (elGridLive.__io) return;
+    var sent = document.createElement('div');
+    sent.id = 'maisSentinel';
+    sent.style.height = '4px';
+    elMain.appendChild(sent);
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (!e.isIntersecting) return;
         var b = estado.busca.trim();
         var listaLen = b ? estado.canais.filter(function (c) { return M3U.bate(c.nome, b); }).length : canaisFiltrados().length;
-        if (estado.renderizados < listaLen) renderGridLive(false);
-      }
-      if (!pertoDoFim) { elGridLive.__mais = false; elMain.removeEventListener('scroll', onScroll); }
-    };
-    elMain.addEventListener('scroll', onScroll);
+        if (estado.renderizados < listaLen) {
+          renderGridLive(false);
+          elMain.appendChild(sent); // reposiciona DEPOIS dos cards novos
+        } else {
+          io.disconnect();
+          elGridLive.__io = false;
+        }
+      });
+    }, { root: null, rootMargin: '600px' });
+    elGridLive.__io = io;
+    io.observe(sent);
   }
 
   function renderChipsMovies() {

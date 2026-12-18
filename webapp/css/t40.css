@@ -318,3 +318,8 @@ body.eh-tv #btnAleatorio { font-size: 24px; }
 .cok{border-radius:999px;background:#FFC65D;color:#17130a;font-weight:800}
 .controleLinha{display:flex;gap:8px}
 .controleLinha .cbtn{font-size:13px;padding:8px 14px}
+
+/* T433 - lazy render: cards fora da tela pulam layout/paint (caixa
+ * fraca e celular leve); o DOM pode ser grande, o paint nao. */
+.grid .card{content-visibility:auto;contain-intrinsic-size:130px 180px}
+.railCard{content-visibility:auto;contain-intrinsic-size:120px 170px}
