@@ -1,3 +1,18 @@
+> ## 🎯 T426–T430 — DRAEL EYES: CANAL TOCA NA VM HTTP (17/12)
+> Rodrigo: "usa o Drael Eyes, no Chrome" → `puppeteer-core` + Chrome real (`_tmp/_eyes/olhos.mjs`: console, reqfail, http≥400, postMessage do SW, screenshots `_tmp/olhos_*.png`). O que os olhos mostraram:
+> - [x] **`sw.js` SEM query fica velho no cache do App Engine** (o JS da página chega novo por `?v=`, o SW não) → o SW corria com bytes antigos de outra versão. Fix: registro `sw.js?v=<lote>`.
+> - [x] **Mixed content corta o http DENTRO do SW também** (fetch normal E no-cors = TypeError) → sw-pass/salva-vidas morreu; só página **http** salva o stream.
+> - [x] `<video>` auto-sobe pra https (soxcl sem TLS; sharkcdn cert inválido) **sem fallback**; Chrome 159 tem **HLS nativo** (`canPlayType=maybe`) mas só vive em página http.
+> - [x] soxcl 302 → sharkcdn com **jwt casado com o IP de quem buscou o manifest** → proxy de datacenter toma 503/404; segmentos relativos casavam com o host errado (404) até a base virar a **URL final do redirect** (`app.js` + `main.py` `r.url`).
+> - [x] **Decisão (Rodrigo: "os dois"): VM Google :80 puro + toggle no Chrome dele.**
+> - [x] **VM `romiplay-web`**: e2-micro us-west1-a (free), debian-12, **IP fixo 136.70.26.110**, tag `romiplay-http` + firewall tcp:80; acesso ssh via metadata `sshKeys` (usuário rodrigo); `webapp/run_vm.py` (wrapper WSGI: estático do disco + `/api/*` → `main.app`) + systemd `romiplay.service` (enable --now, Restart=always). Sync: `tar | ssh tar -xf` + `systemctl restart`.
+> - [x] **`m3u.js`**: `hostNosso()` (appspot/IP) → proxy **same-origin** em http; stream DIRECTO (http puro, jwt = IP do browser); `fixaRelativo` same-origin no host nosso. `?v=t426→t430`.
+> - [x] **`sw.js` T426**: `/sw-pass/<b64>` + wrap no-cors (ficou como rede de segurança do appspot https); **`epg.js`**: zed7 por **https** quando a página é https (tem TLS, 200), http caso contrário.
+> - [x] **`app.js`**: loader HLS com fallback **no-cors** (soxcl sem ACAO) + base de reescrita = URL final; toast do player esconde no evento `playing`.
+> - [x] **Eyes na VM: UFC TV Canal 01 TOCANDO** (currentTime 23s, readyState 4, screenshot limpo, 150 canais). Appspot deployado igual (t430).
+> - [ ] **Rodrigo**: chrome://settings/security → desligar "Always use secure connections"; abrir **http://136.70.26.110/** (ou appspot http, já com o toggle).
+> - Pendências antigas: expiração Firestore `17/12/2026` (venceu → renovar no admin.html); ícones/logo Romi Play; TVBox 1.3.0.
+
 > ## 🔧 T423 — HTTPS DO APPSPOT: PROXY PYTHON + SW PASSTHROUGH (17/12)
 > Print do Rodrigo: rebrand Romi Play no ar ✓ mas **login 404** — o Chrome dele sobe o site pra **https** (Origin `https://romiplay…`) e o POST ia pra `/api/proxy?u=` relativo, que **não existia no App Engine**.
 > - [x] **`webapp/main.py`** (WSGI, stdlib): espelha `api/proxy.js` da Vercel — token CIFRADO (XOR T405), repassa method/corpo/Content-Type/Range/Authorization, retry UA browser em 503/403, repassa status/corpo do alvo (400 do identitytoolkit não vira 502), YouTube `<base>`, corpos de texto reescritos. Pegadinhas: WSGI manda Content-Type como **`CONTENT_TYPE`** (não HTTP_CONTENT_TYPE — sem isso o POST vinha form-encoded → MISSING_EMAIL); HTTPError do 5xx precisa virar resposta (não raise).

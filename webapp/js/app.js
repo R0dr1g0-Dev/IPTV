@@ -852,6 +852,8 @@
   elVideo.addEventListener('pause', sincronizaIconePlay);
   elVideo.addEventListener('timeupdate', atualizaTempo);
   elVideo.addEventListener('durationchange', atualizaTempo);
+  /* T428 — começou a tocar de fato: some com o toast de erro antigo */
+  elVideo.addEventListener('playing', function () { elErro.hidden = true; });
   // T416 — botão direito no vídeo: o menu nativo ("Salvar vídeo como…") nunca aparece
   elVideo.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
   elVideo.addEventListener('ended', function () {
@@ -1063,17 +1065,18 @@
         }).join('\n');
       }
       function tenta(u, base, direct) {
-        fetch(u).then(function (res) {
+        /* T426 — direct em página https: passa pelo /sw-pass/ (mixed content) */
+        fetch(direct ? M3U.pelSw(u) : u).then(function (res) {
           if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.arrayBuffer().then(function (buf) { return buf; });
-        }).then(function (buf) {
-          var dados = buf;
+          return res.arrayBuffer().then(function (buf) { return { buf: buf, finalUrl: res.url || u }; });
+        }).then(function (r) {
+          var dados = r.buf;
           if (TIPOS_TEXTO[context.type]) {
-            dados = reescreve(new TextDecoder().decode(buf), base, direct);
+            dados = reescreve(new TextDecoder().decode(r.buf), r.finalUrl, direct);
           }
           if (direct) forcarDirect = true;
           var st = mkStats();
-          callbacks.onSuccess({ url: context.url, data: dados, response: { url: u }, stats: st }, st, context, null);
+          callbacks.onSuccess({ url: context.url, data: dados, response: { url: r.finalUrl }, stats: st }, st, context, null);
         }).catch(function (err) {
           var orig = direct ? null : originalDe(context.url);
           if (orig) {
@@ -1081,9 +1084,21 @@
             forcarDirect = true;
             tenta(orig, orig, true);
           } else {
-            var st = mkStats();
-            callbacks.onError({ type: 'networkError', details: 'loaderError', error: err, context: context }, st, context, null);
+            tentaNocors(u, base, err);
           }
+        });
+      }
+      /* T428 — soxcl/sharkcdn sem Access-Control-Allow-Origin: o fetch CORS
+       * morre; no-cors pega os bytes direto (resposta opaca, lida como binário). */
+      function tentaNocors(u, base, err) {
+        fetch(u, { mode: 'no-cors' }).then(function (res) { return res.arrayBuffer().then(function (b) { return { buf: b, finalUrl: res.url || u }; }); }).then(function (r) {
+          var dados = r.buf;
+          if (TIPOS_TEXTO[context.type]) dados = reescreve(new TextDecoder().decode(r.buf), r.finalUrl, true);
+          var st = mkStats();
+          callbacks.onSuccess({ url: context.url, data: dados, response: { url: r.finalUrl }, stats: st }, st, context, null);
+        }).catch(function () {
+          var st = mkStats();
+          callbacks.onError({ type: 'networkError', details: 'loaderError', error: err, context: context }, st, context, null);
         });
       }
       var prox = M3U.proxied(context.url);

@@ -94,14 +94,22 @@
     return h === 'localhost' || h === '127.0.0.1' ||
       /^192\.168\./.test(h) || /^10\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
   }
+  /* T427 — host NOSSO em http (appspot http / VM :80): o proxy é same-origin
+   * (main.py do próprio host); stream direto (http puro, jwt IP do browser). */
+  function hostNosso() {
+    var h = location.hostname || '';
+    return /appspot\.com$/i.test(h) || /^\d+\.\d+\.\d+\.\d+$/.test(h);
+  }
   /* URL relativa tokenizada ('/api/proxy?u=…' dos corpos do proxy) → absoluta
    * no host http remoto; igual na Vercel https e na LAN (serve.py). */
   function fixaRelativo(u) {
     var s = String(u || '');
     if (/^https?:\/\//i.test(s)) return s;
     var remoto = location.protocol === 'http:' && !window.tizen && !ehLocal();
-    if (remoto && /^\/proxy\//.test(s)) return PROXY_ABS + '/api/proxy?u=' + s.slice(7);
-    if (remoto && /^\/api\/proxy\?/.test(s)) return PROXY_ABS + s;
+    /* T428 — em host nosso o proxy é same-origin (sem PROXY_ABS da Vercel) */
+    var PS = hostNosso() ? '' : PROXY_ABS;
+    if (remoto && /^\/proxy\//.test(s)) return PS + '/api/proxy?u=' + s.slice(7);
+    if (remoto && /^\/api\/proxy\?/.test(s)) return PS + s;
     return s;
   }
   /* '/api/proxy?u=<tok>[.ext]' (ou '/proxy/<tok>') → URL original do painel */
@@ -128,14 +136,28 @@
      * <access origin="*"/> do config.xml já libera o cross-origin → fetch DIRECTO. */
     if (window.tizen) return u;
     if (location.protocol === 'https:') {
-      /* T423/T424 — zed7/bin2 bloqueiam IP de datacenter (503): em https
-       * voltam DIRECTO e o service worker busca (IP residencial passa). */
-      if (/zed7\.top|bin2\.painelr\.top/i.test(u)) return u;
+      /* T426 — página https corta http (mixed content) ANTES do SW: então o
+       * alvo http vai por /sw-pass/<b64> (same-origin, https) e o SW busca o
+       * http do outro lado (IP residencial passa sharkcdn/soxcl/zed7). */
+      if (/^http:/i.test(u)) return pelSw(u);
+      /* https cross-origin sem CORS (bin2): proxy do App Engine (200 testado). */
       return '/api/proxy?u=' + cripto(u);
     }
     if (ehLocal()) return '/proxy/' + cripto(u);
-    /* T419 — http remoto (GitHub Pages): stream DIRECTO; o resto pelo proxy absoluto */
-    return HOSTS_DIRECTOS.test(u) ? u : PROXY_ABS + '/api/proxy?u=' + cripto(u);
+    /* T419/T427 — http remoto: stream DIRECTO (http puro, sem mixed content,
+     * jwt casado com o IP do browser); o resto pelo proxy same-origin quando o
+     * host é nosso, senão pelo proxy absoluto da Vercel. */
+    if (HOSTS_DIRECTOS.test(u)) return u;
+    return (hostNosso() ? '' : PROXY_ABS) + '/api/proxy?u=' + cripto(u);
+  }
+  /* T426 — /sw-pass/<b64url>: a página busca same-origin e o service worker
+   * busca o http do outro lado (escape do mixed content). */
+  function b64url(s) {
+    return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function pelSw(u) {
+    if (location.protocol === 'https:' && /^http:/i.test(u)) return 'sw-pass/' + b64url(u);
+    return u;
   }
   /* Só proxied() respeita o modo: https (Vercel) ou __forcarProxy em casa. */
   function proxied(u) {
@@ -355,7 +377,7 @@
 
   global.M3U = {
     parseM3U: parseM3U, parseIndice: parseIndice, grupoCurto: grupoCurto,
-    texto: texto, textoC: textoC, cacheGet: cacheGet, cacheSet: cacheSet, proxied: proxied, ehProxy: ehProxy, proxyFixo: proxyFixo, cripto: cripto, descripto: descripto, originalDe: originalDe, fixaRelativo: fixaRelativo, casaPlaylist: casaPlaylist,
+    texto: texto, textoC: textoC, cacheGet: cacheGet, cacheSet: cacheSet, proxied: proxied, ehProxy: ehProxy, proxyFixo: proxyFixo, pelSw: pelSw, cripto: cripto, descripto: descripto, originalDe: originalDe, fixaRelativo: fixaRelativo, casaPlaylist: casaPlaylist,
     norm: norm, bate: bate,
     chaveUniao: chaveUniao, rotuloQualidade: rotuloQualidade, unificarCanais: unificarCanais,
     forcarLogo: forcarLogo

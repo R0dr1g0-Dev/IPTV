@@ -153,7 +153,9 @@ def app(environ, start_response):
             saida.append(('Content-Length', str(len(dados))))
         elif re.search(r'text|json|xml|mpegurl', ctype, re.I) or (
                 ctype == 'application/octet-stream' and PAINEL_HOSTS.search(alvo)):
-            txt = _corpo_reescrito(dados.decode('utf8', 'replace'), ctype, alvo)
+            # T429 — base = URL FINAL do redirect (soxcl 302 → sharkcdn): senão
+            # os segmentos relativos casam com o host errado e dão 404.
+            txt = _corpo_reescrito(dados.decode('utf8', 'replace'), ctype, r.url or alvo)
             dados = txt.encode('utf8')
             saida = [(k, v) for k, v in saida if k.lower() != 'content-length']
             saida.append(('Content-Length', str(len(dados))))

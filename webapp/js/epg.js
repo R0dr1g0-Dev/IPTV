@@ -117,11 +117,23 @@
     return idbGet(chave).then(function (cached) {
       if (cached) return cached;
       if (onProgresso) onProgresso('Baixando EPG (~18 MB)…');
-      var url = 'http://zed7.top/xmltv.php?username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass);
-      return M3U.texto(url).then(function (texto) {
-        if (onProgresso) onProgresso('Processando EPG…');
-        var resumo = parseXml(texto);
-        return idbSet(chave, resumo).then(function () { return resumo; });
+      /* T426 — zed7 TEM TLS: em página https busca https direto (sem mixed). */
+      var url = (location.protocol === 'https:' ? 'https:' : 'http:') + '//zed7.top/xmltv.php?username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass);
+      function tentar() {
+        return M3U.texto(url).then(function (texto) {
+          if (onProgresso) onProgresso('Processando EPG…');
+          var resumo = parseXml(texto);
+          return idbSet(chave, resumo).then(function () { return resumo; });
+        });
+      }
+      return tentar().catch(function (e) {
+        /* T425 — em https o 1º fetch sai antes o SW controlar (mixed content
+         * corta o http); espera o SW ativar e tenta de novo — dentro do
+         * worker o fetch do zed7 http passa. */
+        if (!navigator.serviceWorker) throw e;
+        return navigator.serviceWorker.ready
+          .then(function () { return new Promise(function (r) { setTimeout(r, 400); }); })
+          .then(tentar);
       });
     });
   }
@@ -138,6 +150,7 @@
    * ("Globo RJ: Rio de Janeiro HD" × "Globo RJ HD"/"Globorj.br"):
    * 1) exato → 2) contenção (com e sem espaço) → 3) interseção de tokens. */
   function chaveCanal(resumo, tvgId, nome) {
+    if (!resumo || !resumo.porNome) return null;  /* T425 — EPG ainda não baixou */
     var alvos = Object.keys(resumo.porNome);
     var cand = [];
     if (tvgId) cand.push(normaliza(tvgId));
