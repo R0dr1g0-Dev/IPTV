@@ -782,6 +782,28 @@ class IPTVEngine {
         }
     }
 
+    /** T433 P4 — fileiras Netflix: TMDB discover por gênero (1ª página,
+     * popularidade), cache Room 12 h igual ao resto do TMDB. */
+    suspend fun buscarFileiraTMDB(db: com.romeu.meuappiptv.data.AppDatabase, tipo: String, generoId: Int): List<JSONObject> = withContext(Dispatchers.IO) {
+        val cacheKey = "fileira_${tipo}_$generoId"
+        val cached = db.dramaflixDao().getTMDBCache(cacheKey)
+        val body = if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB) {
+            cached.json
+        } else {
+            val endpoint = if (tipo == "SERIES") "discover/tv" else "discover/movie"
+            val url = "https://api.themoviedb.org/3/$endpoint?api_key=540c38eeeda0791b2e0ffdd799fa06d3&with_genres=$generoId&language=pt-BR&sort_by=popularity.desc"
+            val b = fazerRequisicaoBruta(url)
+            if (b != null) runCatching { db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, b)) }
+            b
+        } ?: return@withContext emptyList()
+        runCatching {
+            val arr = JSONObject(body).optJSONArray("results") ?: return@runCatching emptyList()
+            val out = ArrayList<JSONObject>()
+            for (i in 0 until minOf(arr.length(), 20)) out.add(arr.getJSONObject(i))
+            out
+        }.getOrDefault(emptyList())
+    }
+
     private fun fazerRequisicaoBruta(url: String): String? {
         val request = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()
         client.newCall(request).execute().use { response ->

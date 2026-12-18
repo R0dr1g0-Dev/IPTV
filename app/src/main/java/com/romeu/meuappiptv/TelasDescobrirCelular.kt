@@ -165,19 +165,10 @@ fun TelaDescobrir(
         }
         Box(Modifier.weight(1f)) {
             if (abaDescobrir == 0) {
-                LayoutParaCelular(
-                    aba = 1,
-                    engine = engine, db = db,
-                    canais = todosCanais, filmes = categoriasFilmes, series = categoriasSeries,
-                    favoritosIds = favoritosIds, onToggleFavorito = toggleFavorito, onCardClick = onCliqueItem,
-                    listaVerTudoPreparada = listaVerTudoFilmesCompleta,
-                    gridState = gridStateFilmes,
-                    categoriaSelecionada = filtroFilmes, onCategoriaMuda = onFiltroFilmes,
-                    textoBusca = buscaFilmes, onTextoBuscaMuda = onBuscaFilmes,
-                    itensDramas = itensDramas, carregandoDramas = carregandoDramas,
-                    lastScrollTv = lastScrollTv, lastScrollFilmes = lastScrollFilmes, lastScrollSeries = lastScrollSeries,
-                    onScrollUpdate = onScrollUpdate, onWebDramaFound = onWebDramaPersist
-                )
+                // T433 P4 — estilo Netflix: fileiras por gênero (topo + grids).
+                FileirasNetflix("FILMES", engine, db, ehTv, onCliqueItem)
+            } else if (abaDescobrir == 1) {
+                FileirasNetflix("SERIES", engine, db, ehTv, onCliqueItem)
             } else {
                 LayoutParaCelular(
                     aba = 2,
@@ -195,7 +186,7 @@ fun TelaDescobrir(
                     carregandoDramaMais = carregandoDramaMais,
                     esgotadoCatalogoDrama = esgotadoCatalogoDrama,
                     onCarregarMaisDrama = onCarregarMaisDrama,
-                    modoDrama = (abaDescobrir == 2)
+                    modoDrama = true
                 )
             }
         }
