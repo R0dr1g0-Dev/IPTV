@@ -7,6 +7,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -144,6 +146,60 @@ fun TelaConfiguracoes(
             }
 
             Spacer(Modifier.height(28.dp))
+
+            // T433 — CONTROLE PELO CELULAR: o QR abre o site Romi Play no
+            // celular com ?sess=<id>; o pad do site controla ESTE app na
+            // TVBox (keyevents via Firestore). A sessão é a mesma que o
+            // listener da TV escuta (prefs SESSAO_TV) — criar se não houver.
+            val prefsCtrl = context.getSharedPreferences("MeuAppIPTV_Prefs", Context.MODE_PRIVATE)
+            var sessaoCtrl by remember { mutableStateOf(prefsCtrl.getString("SESSAO_TV", "") ?: "") }
+            var bitmapCtrl by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+            LaunchedEffect(Unit) {
+                var id = prefsCtrl.getString("SESSAO_TV", "") ?: ""
+                if (id.isEmpty()) {
+                    id = java.util.UUID.randomUUID().toString().substring(0, 8)
+                    prefsCtrl.edit().putString("SESSAO_TV", id).apply()
+                    runCatching {
+                        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                            .collection("sessoes").document(id)
+                            .set(mapOf("status" to "aguardando", "criadoEm" to System.currentTimeMillis(), "device" to "tvbox"))
+                    }
+                }
+                sessaoCtrl = id
+                bitmapCtrl = runCatching {
+                    val m = com.google.zxing.qrcode.QRCodeWriter().encode(
+                        "https://romiplay.rj.r.appspot.com/?sess=" + id,
+                        com.google.zxing.BarcodeFormat.QR_CODE, 360, 360
+                    )
+                    val b = android.graphics.Bitmap.createBitmap(360, 360, android.graphics.Bitmap.Config.RGB_565)
+                    for (x in 0 until 360) for (y in 0 until 360) {
+                        b.setPixel(x, y, if (m[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                    }
+                    b
+                }.getOrNull()
+            }
+            TituloSecaoDetalhes("Controle pelo celular")
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(150.dp).clip(RoundedCornerShape(12.dp)).background(Color.White),
+                    contentAlignment = Alignment.Center
+                ) {
+                    bitmapCtrl?.let {
+                        Image(it.asImageBitmap(), contentDescription = "QR do controle", modifier = Modifier.size(138.dp))
+                    }
+                }
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Escaneie com o celular", color = TextoPrincipal, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Abre o site Romi Play e liga o CONTROLE: o pad do site move o foco deste app na TVBox (setas/OK/voltar/play). Passa pela nuvem (Firestore), então funciona de qualquer rede, não só a mesma.",
+                        color = TextoSuave, fontSize = 11.5.sp
+                    )
+                }
+            }
+            Spacer(Modifier.height(22.dp))
 
             TituloSecaoDetalhes("Configurações & Cache")
             Spacer(Modifier.height(10.dp))
