@@ -11,10 +11,25 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
+import com.romeu.meuappiptv.ui.theme.TextoSuave
+import com.romeu.meuappiptv.ui.theme.TextoPrincipal
+import androidx.compose.ui.text.style.TextOverflow
+import coil.compose.AsyncImage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -77,35 +92,86 @@ fun FileirasNetflix(
         }
     }
     val top10 = porGenero.values.firstOrNull { it.size >= 10 }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        CaixaDeBusca(textoBusca = busca, onTextoMudou = { busca = it })
-        if (top10 != null) {
-            SecaoHeader(if (isSerie) "Top 10 Séries" else "Top 10 Filmes")
-            LazyRow(
-                contentPadding = PaddingValues(start = 4.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                items(top10.take(10).size) { i ->
-                    val j = top10[i]
-                    CardTop10(i + 1, heroSlideDe(j, engine, isSerie)) {
-                        engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) }
+    // T433 (feedback YouCine do Rodrigo) — com busca ativa o lado direito vira
+    // GRADE DE 4 COLUNAS dos resultados (o teclado fica encostado à esquerda,
+    // a grade continua visível); sem busca = fileiras Netflix.
+    val filtrado = remember(busca, porGenero) {
+        if (busca.isBlank()) emptyList<JSONObject>()
+        else porGenero.values.flatten()
+            .distinctBy { it.optInt("id") }
+            .filter { bateBuscaFileira(it, busca) }
+            .take(60)
+    }
+    // LazyColumn (e NÃO Column+verticalScroll): o LazyVerticalGrid dentro de
+    // verticalScroll medira altura INFINITA e derrubava o app (T433 crash).
+    // A grade de 4 colunas vira fileiras de Rows com 4 cards (peso 1 cada).
+    val linhasGrade = remember(filtrado) { filtrado.chunked(4) }
+    LazyColumn(Modifier.fillMaxSize()) {
+        item { CaixaDeBusca(textoBusca = busca, onTextoMudou = { busca = it }) }
+        if (busca.isNotBlank()) {
+            if (filtrado.isEmpty()) {
+                item {
+                    Spacer(Modifier.height(30.dp))
+                    Text("Nada encontrado para “$busca”.", color = TextoSuave, fontSize = 14.sp, modifier = Modifier.padding(16.dp))
+                }
+            } else {
+                item { SecaoHeader("Resultados para “$busca”") }
+                items(linhasGrade.size) { li ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        linhasGrade[li].forEach { j ->
+                            Column(
+                                modifier = Modifier.weight(1f).efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) } })
+                            ) {
+                                AsyncImage(
+                                    model = "https://image.tmdb.org/t/p/w342/${j.optString("poster_path")}",
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(j.optString(if (isSerie) "name" else "title"), color = TextoPrincipal, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        repeat(4 - linhasGrade[li].size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+        } else {
+            if (top10 != null) {
+                item { SecaoHeader(if (isSerie) "Top 10 Séries" else "Top 10 Filmes") }
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(start = 4.dp, end = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(top10.take(10).size) { i ->
+                            val j = top10[i]
+                            CardTop10(i + 1, heroSlideDe(j, engine, isSerie)) {
+                                engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            generos.forEach { (gid, nome) ->
+                val lista = porGenero[gid] ?: emptyList()
+                if (lista.isEmpty()) return@forEach
+                item { SecaoHeader(nome) }
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(lista.size) { i ->
+                            CardRecomendacao(lista[i], engine, ehTelevisao, onCliqueItem, isSerie = isSerie)
+                        }
                     }
                 }
             }
         }
-        generos.forEach { (gid, nome) ->
-            val lista = (porGenero[gid] ?: emptyList()).filter { bateBuscaFileira(it, busca) }
-            if (lista.isEmpty()) return@forEach
-            SecaoHeader(nome)
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(lista.size) { i ->
-                    CardRecomendacao(lista[i], engine, ehTelevisao, onCliqueItem, isSerie = isSerie)
-                }
-            }
-        }
-        Spacer(Modifier.height(48.dp))
+        item { Spacer(Modifier.height(48.dp)) }
     }
 }

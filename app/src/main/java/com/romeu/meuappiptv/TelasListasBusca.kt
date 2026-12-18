@@ -783,11 +783,13 @@ fun CaixaDeBusca(
             alignment = Alignment.CenterStart,
             properties = androidx.compose.ui.window.PopupProperties(focusable = true),
         ) {
-            // Scrim — clique fecha a gaveta
+            // Scrim — clique fecha a gaveta. T433: quase transparente —
+            // o Rodrigo quer o estilo YouCine: teclado encostado à ESQUERDA
+            // e os filmes continues visíveis à direita (sem "sobreposto").
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .background(Color.Black.copy(alpha = 0.12f))
                     .clickable { fecharB4() },
             )
             Column(
