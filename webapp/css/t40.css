@@ -84,8 +84,12 @@ body.eh-celular #topbar #btnAleatorio { color: var(--texto-dim); font-size: 18px
 .heroSlide {
   position: absolute; inset: 0; width: 100%; height: 100%;
   opacity: 0; transition: opacity .5s ease; text-align: left;
+  /* T433 — slides empilhados absorvem o clique com opacity:0 (o ÚLTIMO do
+   * DOM ficava por cima e o banner sempre abria o último filme); só o
+   * slide visível (.on) é clicável. */
+  pointer-events: none;
 }
-.heroSlide.on { opacity: 1; }
+.heroSlide.on { opacity: 1; pointer-events: auto; }
 .heroSlide img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .heroGrad {
   position: absolute; inset: 0;
