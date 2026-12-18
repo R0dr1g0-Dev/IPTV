@@ -10,4 +10,5 @@
 > - [ ] P4 no site (fileiras no webapp) + respostas das perguntas em aberto do plano (ordem do menu, QR site vs app, teclas do controle).
 > - [x] **Feedback YouCine do Rodrigo (TG)**: gaveta de busca virou estilo YouCine — teclado encostado à ESQUERDA (scrim 0.12, não escurece), conteúdo à direita continua visível; com busca ativa a direita vira **grade de 4 colunas** dos resultados; sem busca = fileiras Netflix + Top 10.
 > - [x] Crash da grade: `LazyVerticalGrid` dentro de `Column(verticalScroll)` = altura infinita (FATAL em cada measure) → reescrito como `LazyColumn` com fileiras de Rows de 4 cards (peso 1).
+> - [x] **Rodrigo pediu MOCK antes**: `_tmp/_mock_3070.html` + screenshot do eyes → TG. Depois executado: split FIXO 30/70 (Coluna busca: campo + `TecladoOnScreenTv` com `weight(1f)`; coluna filmes: fileiras/grade), grade em **5 colunas** com cards **verticais** (240 dp), "Nada encontrado" quando vazio.
 
