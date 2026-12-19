@@ -1,3 +1,12 @@
+## T436 (19/12) — pedido Telegram: 6 ajustes de D-pad/TV no app Android
+> - [x] 1. Login: na TV campos 520dp, fontes/botões/QR maiores (`tvLogin` em TelaLoginSplash).
+> - [x] 2. Teclado do sistema não abre no foco: cortina transparente no `CampoLogin` — só OK/click arma o campo e mostra o IME (mesmo padrão da CaixaDeBusca).
+> - [x] 3/4. Busca estilo Netflix já existia (gaveta 30/70 + TecladoOnScreenTv); grade de resultados agora com foco nas 4 direções (matriz de FocusRequester linha×coluna).
+> - [x] 5. UP a partir da 1ª fileira → `MenuTopoNav.focar` (menu do topo) em FileirasNetflix (onPreviewKeyEvent).
+> - [x] 6. BACK no player já fechava (BackHandler TelaDeVideo:276) — veio no APK 23:42.
+> - [x] APK novo instalado… TVBox caiu (offline) — install roda em loop de fundo; Rodrigo testa amanhã (estava na casa do vizinho).
+> - Obs: a lista dele chegou via Telegram e o vocabulário (EditText/nextFocusUp/KEYCODE_BACK) era do app Android — não do wgt.
+
 ## T436 (19/12) — Romi Play na TV Silva (wgt) + TizenBrew
 > - [x] Wgt assinado instalado na Samsung (192.168.1.3, Tizen 10 / UN55U8600FGXZD): pipeline = **Apps2Samsung CLI** (`_tmp/_a2s/apps2samsung-cli.exe install _tmp/_romi.wgt --tv <ip> --local-ip <ip>`), que cria certificado público + profile sozinho (login Samsung account no browser) e re-assina o pacote.
 > - [x] Causa do `install failed[118, -4] "Load archive info fail"`: **id do pacote empoeirado na TV** (várias tentativas com `Meuappiptv`). Trocando o id (`RomiplayT1` → a2s remanejou p/ `hnNbXF1Hky`) instalou 100%. Lição: id travado na TV = trocar o id (mesmo truque do config.xml do TizenBrew).
