@@ -1,3 +1,12 @@
+## T438 rodada 2 (19/12 noite) — os 4 bugs do TG + busca só no OK
+> - [x] **B4 busca "infe"**: pool de 4 fontes TMDB (search p1/p2 + discover popular + top_rated), cache Room, ordenação substring-primeiro — "Assim na Terra Como no Inferno" entra na 1ª página do grade.
+> - [x] **Busca só no OK**: `buscaDigita` (campo) vs `busca` (commit no OK; celular/IME commita ao vivo); LIMPAR limpa os dois. Testado na box: digita "infe" → fileiras normais; OK → grade "Resultados para infe".
+> - [x] **B3 teclado lateral**: LIMPAR/OK movidos para CIMA do QWERTY (`TecladoOnScreenTv`).
+> - [x] **B2 contraste/borda**: chips inativos com borda cheia + texto alpha 0.7 — visível no print.
+> - [x] **Gate de fileiras (GatedRowHome) REVERTIDO**: na box as fileiras sumiram (tela preta); home voltou normal sem ele. Lagadinha de abertura fica pra outra tentativa.
+> - [ ] **B1 (DOWN 2×)**: não reproduzido limpo (matriz salta 1 fileira); do chip do menu o DOWN perde o foco (vai pro root) — se ele repetir, investigar aí.
+> - Build instalado na TVBox; prints `_tmp/t438j_semOK.png`, `t438j_comOK.png`, `t438n_home.png`. Commit + push ok.
+
 ## T438 (19/12) — Âncora de foco no banner (TVBox) + splash horizontal nova
 > - [x] Plano aprovado por Rodrigo (`docs/plano_ancora_tvbox.md`) antes de mexer.
 > - [x] `FocoHome.kt` novo: matriz de foco linha×coluna da Home (mesmo padrão da
