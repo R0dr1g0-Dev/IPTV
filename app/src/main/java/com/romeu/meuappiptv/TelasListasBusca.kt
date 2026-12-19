@@ -876,6 +876,14 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
         listOf("4", "5", "6", "7", "8", "9", "0", " ", "⌫")
     )
     Column(Modifier.fillMaxWidth()) {
+        // T438 B3 — botões de ação EM CIMA (LIMPAR/OK), letras abaixo.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            TeclaTv("LIMPAR", Modifier.weight(1f)) { onTecla("LIMPAR") }
+            TeclaTv("OK", Modifier.weight(1f)) { onTecla("OK") }
+        }
         linhas.forEach { linha ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
@@ -883,13 +891,6 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
             ) {
                 linha.forEach { k -> TeclaTv(k, Modifier.weight(1f)) { onTecla(k) } }
             }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            TeclaTv("LIMPAR", Modifier.weight(1f)) { onTecla("LIMPAR") }
-            TeclaTv("OK", Modifier.weight(1f)) { onTecla("OK") }
         }
     }
 }

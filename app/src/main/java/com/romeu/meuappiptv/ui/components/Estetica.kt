@@ -826,11 +826,14 @@ fun MenuTopoTV(
         Spacer(Modifier.width(6.dp))
         itens.forEachIndexed { idx, item ->
             val ativo = item.aba == abaAtiva && (item.sub == null || (abaAtiva == 2 && subDescobrir == item.sub))
+            // T438 B2 — inativo legível: letra/ícone em TextoPrincipal 70% e
+            // borda NoiteBorda cheia (antes era TextoSuave 45% = “letra escura
+            // no fundo escuro” e a borda sumia quando o foco ia embora).
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
-                    .border(2.dp, if (ativo) AmbarPrimario else TextoSuave.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .border(2.dp, if (ativo) AmbarPrimario else NoiteBorda, RoundedCornerShape(50))
                     .then(if (idx == 0) Modifier.focusRequester(frPrimeiro) else Modifier)
                     .onFocusChanged { MenuTopoNav.noMenu = it.isFocused }
                     .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub) })
@@ -838,11 +841,11 @@ fun MenuTopoTV(
                 contentAlignment = Alignment.Center,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(item.icone, contentDescription = item.nome, tint = if (ativo) TextoSobreAmbar else TextoSuave, modifier = Modifier.size(15.dp))
+                    Icon(item.icone, contentDescription = item.nome, tint = if (ativo) TextoSobreAmbar else TextoPrincipal.copy(alpha = 0.7f), modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
                         item.nome,
-                        color = if (ativo) TextoSobreAmbar else TextoSuave,
+                        color = if (ativo) TextoSobreAmbar else TextoPrincipal.copy(alpha = 0.7f),
                         fontSize = 12.sp,
                         fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal,
                     )

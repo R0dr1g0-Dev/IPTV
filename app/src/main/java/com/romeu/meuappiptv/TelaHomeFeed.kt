@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
@@ -865,6 +866,17 @@ fun heroMeta(data: String, nota: Double): String {
     val ano = if (data.length >= 4) data.substring(0, 4) else ""
     val n = if (nota > 0) "★ " + ((nota * 10).toInt() / 10.0) else ""
     return listOf(ano, n).filter { it.isNotEmpty() }.joinToString(" · ")
+}
+
+/**
+ * T438 — a fileira só compõe quando chega perto do viewport (a "lagadinha"
+ * de abertura: 8 fileiras compondo juntas + dezenas de AsyncImage de uma vez).
+ * O Spacer segura a altura pra barra de rolagem não pular.
+ */
+@Composable
+private fun GatedRowHome(idx: Int, state: LazyListState, content: @Composable () -> Unit) {
+    val near = remember(state, idx) { derivedStateOf { idx <= state.firstVisibleItemIndex + 3 } }
+    if (near.value) content() else Spacer(Modifier.height(340.dp))
 }
 
 @Composable

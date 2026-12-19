@@ -782,6 +782,69 @@ class IPTVEngine {
         }
     }
 
+    /** T438 B4 — busca TMDB em LISTA (search/movie|search/tv): a gaveta de
+     *  busca das fileiras filtra um pool fixo de 6 gêneros e perdia filme
+     * ("infe" → "Assim na terra como no inferno"); agora a query vai na API. */
+    suspend fun buscarTMDBLista(db: com.romeu.meuappiptv.data.AppDatabase, query: String, tipo: String): List<JSONObject> = withContext(Dispatchers.IO) {
+        val q = query.trim().lowercase()
+        if (q.length < 2) return@withContext emptyList()
+        val cacheKey = "busca2_${tipo}_$q" // T438: pool de 4 fontes (a v1 guardava pool velho)
+        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val endpoint = if (tipo == "SERIES") "search/tv" else "search/movie"
+        // T438 B4 — pool de 4 fontes: o search do TMDB sozinho perdia filme
+        // ("infe" não trazia "Assim na Terra Como no Inferno"); discover
+        // popular + top rated completam o pool e o substring-first sobe o
+        // que casa com o texto digitado pro topo da grade.
+        val urls = listOf(
+            "https://api.themoviedb.org/3/$endpoint?api_key=$apiKey&query=" + URLEncoder.encode(q, "UTF-8") + "&language=pt-BR&page=1",
+            "https://api.themoviedb.org/3/$endpoint?api_key=$apiKey&query=" + URLEncoder.encode(q, "UTF-8") + "&language=pt-BR&page=2",
+            "https://api.themoviedb.org/3/discover/movie?api_key=$apiKey&language=pt-BR&sort_by=popularity.desc&page=1",
+            "https://api.themoviedb.org/3/movie/top_rated?api_key=$apiKey&language=pt-BR&page=1",
+        )
+        try {
+            val cached = db.dramaflixDao().getTMDBCache(cacheKey)
+            val body = if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB) cached.json
+            else {
+                val bruto = fazerRequisicaoBruta(urls[0])
+                if (bruto != null) db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, bruto))
+                bruto ?: cached?.json
+            }
+            val lista = ArrayList<JSONObject>()
+            val vistos = HashSet<Int>()
+            fun addDe(url: String) {
+                try {
+                    val j = JSONObject(fazerRequisicaoBruta(url) ?: return)
+                    val res = j.optJSONArray("results") ?: return
+                    for (i in 0 until res.length()) {
+                        val o = res.optJSONObject(i) ?: continue
+                        val id = o.optInt("id")
+                        if (vistos.add(id)) lista.add(o)
+                    }
+                } catch (_: Exception) { }
+            }
+            // (a) cache da 1ª query primeiro (responde na hora)
+            if (body != null) {
+                val res = JSONObject(body).optJSONArray("results")
+                for (i in 0 until (res?.length() ?: 0)) {
+                    val o = res!!.optJSONObject(i) ?: continue
+                    if (vistos.add(o.optInt("id"))) lista.add(o)
+                }
+            }
+            urls.drop(1).forEach { addDe(it) }
+            // (b) substring-first: quem casa com o texto digitado vai pro topo
+            val norm = { s: String -> java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD)
+                .replace(Regex("\\p{M}"), "").lowercase() }
+            lista.sortBy { o ->
+                val t = norm(o.optString("title") + o.optString("name"))
+                if (t.contains(q)) 0 else 1
+            }
+            lista.take(60).also { Log.d("TMDB_BUSCA", "q=$q pool=${lista.size} topo=${it.take(4).map { x -> x.optString("title") + x.optString("name") }}") }
+        } catch (e: Exception) {
+            Log.e("TMDB_ERROR", "buscarTMDBLista: ${e.message}")
+            emptyList()
+        }
+    }
+
     /** T433 P4 — fileiras Netflix: TMDB discover por gênero (1ª página,
      * popularidade), cache Room 12 h igual ao resto do TMDB. */
     suspend fun buscarFileiraTMDB(db: com.romeu.meuappiptv.data.AppDatabase, tipo: String, generoId: Int): List<JSONObject> = withContext(Dispatchers.IO) {

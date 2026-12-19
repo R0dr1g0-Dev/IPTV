@@ -4,7 +4,7 @@
     <selectionStates>
       <SelectionState runConfigName="MeuAppIPTV">
         <option name="selectionMode" value="DROPDOWN" />
-        <DropdownSelection timestamp="2026-12-08T01:28:24.454031600Z">
+        <DropdownSelection timestamp="2026-12-19T19:23:51.692722500Z">
           <Target type="DEFAULT_BOOT">
             <handle>
               <DeviceId pluginId="PhysicalDevice" identifier="serial=PRO25MAR043760" />

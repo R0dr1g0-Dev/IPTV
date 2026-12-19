@@ -51,6 +51,7 @@ import com.romeu.meuappiptv.ui.components.MenuTopoNav
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +98,9 @@ fun FileirasNetflix(
     // T433 P2 — busca na tela das fileiras: a gaveta de busca (CaixaDeBusca,
     // com o teclado QWERTY na TV) filtra as fileiras pelo texto digitado.
     var busca by remember { mutableStateOf("") }
+    // T438 — o que está sendo DIGITADO; a busca de verdade (busca) só roda
+    // quando o Rodrigo clica no OK do teclado (pedido dele: não pesquisar a cada tecla).
+    var buscaDigita by remember { mutableStateOf("") }
     fun bateBuscaFileira(j: JSONObject, t: String): Boolean {
         if (t.isBlank()) return true
         val nome = j.optString(if (isSerie) "name" else "title")
@@ -113,17 +117,27 @@ fun FileirasNetflix(
     // T433 (feedback YouCine do Rodrigo) — com busca ativa o lado direito vira
     // GRADE DE 4 COLUNAS dos resultados (o teclado fica encostado à esquerda,
     // a grade continua visível); sem busca = fileiras Netflix.
-    val filtrado = remember(busca, porGenero) {
-        if (busca.isBlank()) emptyList<JSONObject>()
-        else porGenero.values.flatten()
-            .distinctBy { it.optInt("id") }
-            .filter { bateBuscaFileira(it, busca) }
-            .take(60)
+    // T438 B4 — a query agora vai ao TMDB (search/movie|search/tv): o pool de
+    // 6 gêneros perdia filme ("infe" não achava "Assim na terra...").
+    val resultadosBusca = remember { mutableStateListOf<JSONObject>() }
+    LaunchedEffect(busca, tipo) {
+        val q = busca.trim()
+        if (q.length < 2) {
+            resultadosBusca.clear()
+        } else {
+            kotlinx.coroutines.delay(350)
+            val novos = engine.buscarTMDBLista(db, q, tipo)
+            resultadosBusca.clear()
+            resultadosBusca.addAll(novos.take(60))
+        }
     }
+    val filtrado: List<JSONObject> =
+        if (busca.isBlank()) emptyList() else resultadosBusca.toList()
     // LazyColumn (e NÃO Column+verticalScroll): o LazyVerticalGrid dentro de
     // verticalScroll medira altura INFINITA e derrubava o app (T433 crash).
     // A grade de 4 colunas vira fileiras de Rows com 4 cards (peso 1 cada).
-    val linhasGrade = remember(filtrado) { filtrado.chunked(5) }
+    // T438 — sem remember: a cadeia remember segurava a lista de uma query atrás.
+    val linhasGrade = filtrado.chunked(5)
     // T436 item 4 — foco nas 4 direções na grade de resultados: cima/baixo
     // pulam pra MESMA coluna da linha vizinha; esquerda/direita na linha.
     val reqGrade = remember(linhasGrade.size) { Array(linhasGrade.size) { Array(5) { FocusRequester() } } }
@@ -229,8 +243,8 @@ fun FileirasNetflix(
             Text("Buscar", color = AmbarPrimario, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
-                value = busca,
-                onValueChange = { busca = it },
+                value = buscaDigita,
+                onValueChange = { buscaDigita = it; if (!ehTelevisao) busca = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 // T434 — na TV o campo NÃO abre o teclado nativo: só recebe
@@ -251,9 +265,11 @@ fun FileirasNetflix(
             Spacer(Modifier.height(10.dp))
             TecladoOnScreenTv(onTecla = { t ->
                 when (t) {
-                    "⌫" -> busca = busca.dropLast(1)
-                    "LIMPAR" -> busca = ""
-                    else -> busca += t
+                    "⌫" -> buscaDigita = buscaDigita.dropLast(1)
+                    "LIMPAR" -> { buscaDigita = ""; busca = "" }
+                    // T438 — OK = buscar de verdade (sem isso, pesquisar a cada tecla).
+                    "OK" -> busca = buscaDigita
+                    else -> buscaDigita += t
                 }
             })
             Spacer(Modifier.height(8.dp))

@@ -1329,6 +1329,8 @@ fun LayoutParaCelular(
     // T434 — modelo teclado lateral na TV: 30% busca+QWERTY à esquerda |
     // 70% conteúdo à direita (mesmo modelo de FileirasNetflix).
     if (ehTv) {
+        // T438 — digitação local; a busca de verdade só no OK do teclado.
+        var digitaBusca by remember(textoBusca) { mutableStateOf(textoBusca) }
         Row(Modifier.fillMaxSize()) {
             Column(
                 Modifier.weight(0.30f).fillMaxHeight()
@@ -1337,8 +1339,8 @@ fun LayoutParaCelular(
                 Text("Buscar", color = AmbarPrimario, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = textoBusca,
-                    onValueChange = { onTextoBuscaMuda(it) },
+                    value = digitaBusca,
+                    onValueChange = { digitaBusca = it; if (!ehTv) onTextoBuscaMuda(it) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     readOnly = true,
@@ -1357,9 +1359,11 @@ fun LayoutParaCelular(
                 Spacer(Modifier.height(10.dp))
                 TecladoOnScreenTv(onTecla = { t ->
                     when (t) {
-                        "⌫" -> onTextoBuscaMuda(textoBusca.dropLast(1))
-                        "LIMPAR" -> onTextoBuscaMuda("")
-                        else -> onTextoBuscaMuda(textoBusca + t)
+                        "⌫" -> digitaBusca = digitaBusca.dropLast(1)
+                        "LIMPAR" -> { digitaBusca = ""; onTextoBuscaMuda("") }
+                        // T438 — OK = buscar de verdade (sem pesquisar a cada tecla).
+                        "OK" -> onTextoBuscaMuda(digitaBusca)
+                        else -> digitaBusca += t
                     }
                 })
                 if (modoDrama) {
