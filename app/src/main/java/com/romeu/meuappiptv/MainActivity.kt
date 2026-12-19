@@ -52,6 +52,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -541,6 +542,11 @@ fun AppPrincipalLayout(engine: IPTVEngine, feedbackNumero: String, db: AppDataba
     var emailReal by remember { mutableStateOf(prefs.getString("EMAIL_REAL", "") ?: "") }
 
     var telaEstado by remember { mutableStateOf(if (userLogado.isEmpty() || passLogada.isEmpty()) "login" else if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(prefs.getString("EXPIRACAO", "") ?: "")) "splash" else "vencido") }
+    // T440 — cross-fade da splash sobre a home: o frame preto do corte (1º frame da
+    // home antes de decodificar imagem) some debaixo do fade de 450 ms.
+    var splashOver by remember { mutableStateOf(false) }
+    val splashAlpha by animateFloatAsState(if (splashOver) 0f else 1f, label = "splashFade")
+    LaunchedEffect(splashOver) { if (splashOver) { delay(500); splashOver = false } }
     var midiaSelecionada by remember { mutableStateOf<MidiaItem?>(null) }
 
     // T434 E4 — "enviar pra TV": o celular escolhe o título e grava
@@ -1145,9 +1151,15 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
             try {
                 // Tempo mínimo para o Splash (Requisito UX)
                 val startTime = System.currentTimeMillis()
-                
+
+                // T440 — cache PERSISTENTE primeiro: índice M3U + payload TMDB já em
+                // memória/discos = boot quente sem rede antes do corte (desempenho
+                // é o que manda, pedido Rodrigo). Cache velho/ausente → rede como antes.
+                val cacheHome = if (HomeCache.valido(context, 12)) HomeCache.carregar(context) else null
+
                 val indiceUrl = "https://bin2.painelr.top/s/$userLogado/$passLogada/download_m3u/"
-                var indices = engine.lerIndicePrincipal(indiceUrl)
+                var indices = cacheHome?.indices ?: emptyList()
+                if (indices.isNotEmpty()) Log.d("APP_DEBUG", "Boot quente: índice do cache (${indices.size})")
                 // Sem conexão no boot: mantém o LOGIN SALVO e re-tenta até a rede voltar
                 // (a tela "Sem conexão" cobre a espera). Antes: limpava prefs e caía no login.
                 var esperasOffline = 0
@@ -1180,7 +1192,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                             val rS = engine.buscarPopularesSeriesTMDB(db)
                             popularesHome = rM
                             popularesSeriesHome = rS
-                            HomeCache.salvar(context, rM, rS, lancamentosHome, pessoasHome)
+                            HomeCache.salvar(context, rM, rS, lancamentosHome, pessoasHome, indices)
                             android.util.Log.d("APP_DEBUG", "Hero pós-VOD: ${rM.size} filmes / ${rS.size} séries")
                         }
                     }
@@ -1225,9 +1237,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     }
 
                     // T440 — cache PERSISTENTE da home: a 2ª abertura nasce com a
-                    // home pronta (banner incluso) e sem queimar rede/CPU no boot
-                    // (pedido Rodrigo: guardar o que já carregou, uso mínimo de recursos).
-                    val cacheHome = if (HomeCache.valido(context, 12)) HomeCache.carregar(context) else null
+                    // home pronta (banner incluso) e sem queimar rede/CPU no boot.
                     if (cacheHome != null) {
                         popularesHome = cacheHome.populares
                         popularesSeriesHome = cacheHome.series
@@ -1249,7 +1259,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                             // T20 P6 — box fraca: TMDB em CADEIA (era 4 http simultâneos no boot → picos de heap)
                             runCatching { lancamentosHome = engine.buscarLancamentosTMDB(db) }
                             runCatching { pessoasHome = engine.buscarPessoasPopularesTMDB(db) }
-                            HomeCache.salvar(context, popularesHome, popularesSeriesHome, lancamentosHome, pessoasHome)
+                            HomeCache.salvar(context, popularesHome, popularesSeriesHome, lancamentosHome, pessoasHome, indices)
                         }
                         carregandoHome = false
                     }
@@ -1266,16 +1276,20 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                         waitCount++
                     }
 
-                    // T440 — o corte só cai com o BANNER pronto: a home sem banner
-                    // (banner chegando depois do conteúdo inferior) era a experiência
-                    // quebrada. Com cache o teste passa na hora; sem cache espera até 5 s.
+                    // T440 — corta quando o DADO chega (corte antecipado OK, pedido
+                    // Rodrigo). Se o vídeo acabar antes: sai no máx 1,6 s depois
+                    // (grace) — sem segurar o último frame congelado, sem loop.
                     var waitHero = 0
-                    while (popularesHome.isEmpty() && popularesSeriesHome.isEmpty() && waitHero < 25) {
+                    while (waitHero < 40) {
+                        val homePronta = popularesHome.isNotEmpty() || popularesSeriesHome.isNotEmpty()
+                        if (homePronta) break
+                        if (videoTerminou && waitHero >= 32) break // vídeo fim + 1,6 s
                         delay(200)
                         waitHero++
                     }
 
                     telaEstado = "home"
+                    splashOver = true
                     Log.d("APP_DEBUG", "Inicialização concluída")
 
                     // Task 11 removidо (08/12): buscarAnimesTMDB ia ao TMDB a CADA boot sem
@@ -2089,7 +2103,12 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
             }
 
         // T439 — splash por cima da home já carregada (overlay, não troca de slot).
-        if (telaEstado == "splash") TelaSplash(ehTelevisao = ehTelevisao, onVideoEnded = { videoTerminou = true })
+        // T440 — durante o fade o splash fica por cima esvaecendo (sem frame preto).
+        if (telaEstado == "splash" || splashOver) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = splashAlpha }) {
+                TelaSplash(ehTelevisao = ehTelevisao, onVideoEnded = { videoTerminou = true })
+            }
+        }
 
         // Task 4: Detalhes Dramaflix (Consistência com Séries) - Overlay para ficar na frente
         if (mostrarDramaDetalhes && dramaSelecionado != null) {

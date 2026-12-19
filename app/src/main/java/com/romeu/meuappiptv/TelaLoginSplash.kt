@@ -97,6 +97,9 @@ fun TelaSplash(ehTelevisao: Boolean, onVideoEnded: () -> Unit) {
                         Log.i("APP_DEBUG", "Splash 1º frame em " + (System.currentTimeMillis() - t0) + " ms (" + videoSize.width + "x" + videoSize.height + ")")
                     }
                     override fun onPlaybackStateChanged(state: Int) {
+                        // T440 — SEM loop (o reinício também quebrava a experiência):
+                        // acabou o vídeo, o corte acontece no máx 1,6 s depois
+                        // (grace no MainActivity) — nunca mais frame congelado.
                         if (state == Player.STATE_ENDED) onVideoEnded()
                     }
                     override fun onPlayerError(e: androidx.media3.common.PlaybackException) {
@@ -115,7 +118,7 @@ fun TelaSplash(ehTelevisao: Boolean, onVideoEnded: () -> Unit) {
         )
         // rede de segurança: se o decoder da box travar, libera mesmo assim
         LaunchedEffect(Unit) {
-            delay(6000)
+            delay(16000)
             onVideoEnded()
         }
     }

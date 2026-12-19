@@ -430,9 +430,12 @@ fun TelaHome(
                         for (s in slidesHero) {
                             if (s.imagemUrl.isBlank()) continue
                             runCatching {
+                                // T440 — HERO primeiro e sem pausa de 350 ms: com o delay
+                                // os backdrops entravam por ÚLTIMO no cache e o banner
+                                // desenhava depois das fileiras (experiência quebrada).
                                 loaderHero.enqueue(ImageRequest.Builder(ctxHero).data(s.imagemUrl).build())
                             }
-                            delay(350)
+                            delay(40)
                         }
                     }
                     Box(modifier = Modifier.fillMaxWidth().height(if (ehTelevisao) 250.dp else 300.dp)

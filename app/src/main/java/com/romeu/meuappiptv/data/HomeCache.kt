@@ -1,6 +1,7 @@
 package com.romeu.meuappiptv.data
 
 import android.content.Context
+import com.romeu.meuappiptv.ItemIndice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -39,11 +40,17 @@ object HomeCache {
                 series = listaDe(o, "series"),
                 lancamentos = listaDe(o, "lancamentos"),
                 pessoas = listaDe(o, "pessoas"),
+                indices = (o.optJSONArray("indices") ?: JSONArray()).let { a ->
+                    (0 until a.length()).mapNotNull { n ->
+                        val jo = a.optJSONObject(n) ?: return@mapNotNull null
+                        ItemIndice(jo.optString("t"), jo.optString("u"), jo.optString("l"))
+                    }
+                },
             )
         }.getOrNull()
     }
 
-    suspend fun salvar(context: Context, m: List<JSONObject>, s: List<JSONObject>, l: List<JSONObject>, p: List<JSONObject>) =
+    suspend fun salvar(context: Context, m: List<JSONObject>, s: List<JSONObject>, l: List<JSONObject>, p: List<JSONObject>, idx: List<ItemIndice> = emptyList()) =
         withContext(Dispatchers.IO) {
             runCatching {
                 val o = JSONObject()
@@ -51,6 +58,7 @@ object HomeCache {
                 o.put("series", JSONArray(s))
                 o.put("lancamentos", JSONArray(l))
                 o.put("pessoas", JSONArray(p))
+                o.put("indices", JSONArray(idx.map { JSONObject().put("t", it.tipo).put("u", it.urlPlaylist).put("l", it.logo) }))
                 file(context).writeText(o.toString())
             }
         }
@@ -65,5 +73,6 @@ object HomeCache {
         val series: List<JSONObject>,
         val lancamentos: List<JSONObject>,
         val pessoas: List<JSONObject>,
+        val indices: List<ItemIndice> = emptyList(),
     )
 }
