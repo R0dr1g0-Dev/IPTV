@@ -4,7 +4,8 @@
 > - [x] Consumidor da fila (`_tmp/consumir_fila.mjs`) tinha 3 bugs: `pagePageSize` (inválido → fila “vazia”), `api()` só aceitava `{` (dramabox devolve array), platform do id (`split('_')[0]` = “drama”) → todos corrigidos.
 > - [x] `_tmp/hospedar_eps.mjs`: ffmpeg/ffprobe fora do PATH (agora ffmpeg-static/ffprobe-static do `_tmp`) + **suporte a .mp4 direto** (APIShort/dramabox devolvem mp4, não HLS).
 > - [x] EP1 de “Me Rejeite, Rei Dragão” (drama_as_dramabox_42000022423) hospedado: 16,8 MB h264 → R2 → link gravado em `drama_videos/…/Ep1.videoUrl`; fila drenada. URL do R2 responde 200 video/mp4.
-> - Pendência cosmética: campos `codec`/`resolucao`/`durMs` do doc vieram `?`/`0x0`/`0` (ffprobe não rodou no PC — investigating).
+> - [x] ffprobe do PC: `require('ffprobe-static')` devolve `{path}` (não string) — corrigido; metadados do doc (codec/resolucao/durMs) agora saem certos (h264 720x1280 · 150 s).
+> - [x] Vírgula na chave do R2 quebra o SigV4 (`SignatureDoesNotMatch`) — chave agora sanitiza vírgula → `-`.
 
 ## T436 (19/12) — pedido Telegram: 6 ajustes de D-pad/TV no app Android
 > - [x] 1. Login: na TV campos 520dp, fontes/botões/QR maiores (`tvLogin` em TelaLoginSplash).
