@@ -819,12 +819,21 @@ fun MenuTopoTV(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val frPrimeiro = remember { FocusRequester() }
+        // T439 — um FocusRequester por chip + pedido de foco pós-seleção: o
+        // D-pad perdia o foco no menu depois do primeiro OK (recomposição da
+        // troca de aba) e o anel nunca mais voltava pro chip.
+        val frs = remember(itens.size) { List(itens.size) { FocusRequester() } }
+        var pedidoFocoChip by remember { mutableStateOf(-1) }
+        LaunchedEffect(pedidoFocoChip) {
+            val i = pedidoFocoChip
+            if (i >= 0 && i < frs.size) { delay(150); runCatching { frs[i].requestFocus() } }
+        }
         // T439 — o estado de foco mora no MENU (Row), não no chip: se o chip
         // recomposa (troca de aba, recompor do pager), o remember interno do
         // efeito zerava e o anel sumia "por um momento" com o foco ainda em cima.
         var chipFocado by remember { mutableStateOf(-1) }
         DisposableEffect(Unit) {
-            MenuTopoNav.focar = { runCatching { frPrimeiro.requestFocus() } }
+            MenuTopoNav.focar = { runCatching { frs[0].requestFocus() } }
             onDispose { MenuTopoNav.focar = null }
         }
         Icon(Icons.Filled.Movie, contentDescription = null, tint = AmbarPrimario, modifier = Modifier.size(22.dp))
@@ -839,9 +848,9 @@ fun MenuTopoTV(
                     .clip(RoundedCornerShape(50))
                     .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
                     .border(2.dp, if (ativo) AmbarPrimario else if (chipFocado == idx) AmbarClaro else Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
-                    .then(if (idx == 0) Modifier.focusRequester(frPrimeiro) else Modifier)
+                    .focusRequester(frs[idx])
                     .onFocusChanged { MenuTopoNav.noMenu = it.isFocused; if (it.isFocused) chipFocado = idx else if (chipFocado == idx) chipFocado = -1 }
-                    .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub) }, forma = RoundedCornerShape(50))
+                    .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub); pedidoFocoChip = idx }, forma = RoundedCornerShape(50), corFoco = if (ativo) Color(0xFF241A02) else AmbarClaro)
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {

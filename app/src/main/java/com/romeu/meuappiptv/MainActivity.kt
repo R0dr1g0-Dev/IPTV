@@ -153,7 +153,7 @@ fun obterProgramaAtual(programacao: List<ProgramaEPG>?): Pair<ProgramaEPG?, Prog
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)? = null, forma: Shape = RoundedCornerShape(10.dp)): Modifier {
+fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)? = null, forma: Shape = RoundedCornerShape(10.dp), corFoco: Color = AmbarClaro): Modifier {
     // T41 (T34-Alta 2) — foco LEVE na TV: sem mouse na box, o `pointerInput`
     // (hover) e o estado `isHovered` eram peso morto em CADA card (centenas na
     // grade — cada movimento de D-pad ressincronizava tudo). Na TV: só o estado
@@ -173,7 +173,7 @@ fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)?
             .onFocusChanged { estadoFoco -> focado = estadoFoco.isFocused }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .scale(escalaFoco)
-            .border(width = if (focado) 2.dp else 0.dp, color = if (focado) AmbarClaro else Color.Transparent, shape = forma)
+            .border(width = if (focado) 2.dp else 0.dp, color = if (focado) corFoco else Color.Transparent, shape = forma)
             .clip(forma)
     }
     var isFocused by remember { mutableStateOf(false) }
@@ -189,7 +189,7 @@ fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)?
         animationSpec = tween(durationMillis = 180),
         label = "escalaFoco"
     )
-    val borderColor = if (isActive) AmbarClaro else Color.Transparent
+    val borderColor = if (isActive) corFoco else Color.Transparent
 
     return this
         .onFocusChanged { estadoFoco -> isFocused = estadoFoco.isFocused }
@@ -1413,37 +1413,10 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-        when (telaEstado) {
-            "login" -> TelaDeLogin { u, p, exp, nome, email, perfilCompleto ->
-                prefs.edit {
-                    putString("EXPIRACAO", exp)
-                    putString("NOME_REAL", nome)
-                    putString("EMAIL_REAL", email)
-                }
-                // Otimização B6 — USER/PASS no cofre criptografado (Keystore)
-                com.romeu.meuappiptv.data.CofreSenha.gravar(context, u, p)
-                userLogado = u; passLogada = p; dataExpiracao = exp; nomeReal = nome; emailReal = email
-                com.romeu.meuappiptv.data.PerfilFirestore.emailUsuario = email
-                // T18 — sem perfil completo no Firestore → mostra o questionário pós-login
-                mostrarQuestionario = !perfilCompleto
-                // B1 — login de conta vencida cai na tela "vencido" (rede de segurança)
-                telaEstado = if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(exp)) "splash" else "vencido"
-            }
-            "vencido" -> TelaVencido(
-                dataExpiracao = dataExpiracao,
-                nomeReal = nomeReal,
-                onTentarDeNovo = {
-                    if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(dataExpiracao)) {
-                        telaEstado = "splash"
-                    } else {
-                        android.widget.Toast.makeText(context, "Ainda vencido — renove com o admin.", android.widget.Toast.LENGTH_LONG).show()
-                    }
-                },
-                onTrocarConta = { telaEstado = "login" },
-            )
-            "splash" -> TelaSplash(ehTelevisao = ehTelevisao, onVideoEnded = { videoTerminou = true })
-            "home" -> {
+    // T439 — corpo da home extraído p/ um só lugar: usado no case "home"
+    // e por baixo do splash (a rede começa durante o vídeo).
+    @Composable
+    fun ConteudoHome() {
                 if (pastaAberta != null) {
                     if (carregandoPasta) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color.Yellow) }
                     else LayoutDeSubItens(pastaAberta!!.nome, itensDaPasta, ehTelevisao, favoritosIds, toggleFavorito, onVoltar = { pastaAberta = null }) { clicado ->
@@ -1836,7 +1809,46 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                         }
                     }
                 }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+        when (telaEstado) {
+            "login" -> TelaDeLogin { u, p, exp, nome, email, perfilCompleto ->
+                prefs.edit {
+                    putString("EXPIRACAO", exp)
+                    putString("NOME_REAL", nome)
+                    putString("EMAIL_REAL", email)
+                }
+                // Otimização B6 — USER/PASS no cofre criptografado (Keystore)
+                com.romeu.meuappiptv.data.CofreSenha.gravar(context, u, p)
+                userLogado = u; passLogada = p; dataExpiracao = exp; nomeReal = nome; emailReal = email
+                com.romeu.meuappiptv.data.PerfilFirestore.emailUsuario = email
+                // T18 — sem perfil completo no Firestore → mostra o questionário pós-login
+                mostrarQuestionario = !perfilCompleto
+                // B1 — login de conta vencida cai na tela "vencido" (rede de segurança)
+                telaEstado = if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(exp)) "splash" else "vencido"
             }
+            "vencido" -> TelaVencido(
+                dataExpiracao = dataExpiracao,
+                nomeReal = nomeReal,
+                onTentarDeNovo = {
+                    if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(dataExpiracao)) {
+                        telaEstado = "splash"
+                    } else {
+                        android.widget.Toast.makeText(context, "Ainda vencido — renove com o admin.", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                },
+                onTrocarConta = { telaEstado = "login" },
+            )
+            "splash" -> {
+                // T439 — a home já compõe EMBAIXO do vídeo de splash: a rede
+                // começa agora e o corte splash->home não mostra mais tela preta.
+                Box(Modifier.fillMaxSize()) {
+                    ConteudoHome()
+                    TelaSplash(ehTelevisao = ehTelevisao, onVideoEnded = { videoTerminou = true })
+                }
+            }
+            "home" -> ConteudoHome()
             "detalhes" -> TelaDeDetalhesMidia(midiaSelecionada, ehTelevisao, engine, db, onAssistirClick = { item ->
                 engine.salvarHistorico(context, item, if (item.tipo == "SERIES") midiaSelecionada else null)
                 // Se for série, guardamos o parente para voltar corretamente do player
