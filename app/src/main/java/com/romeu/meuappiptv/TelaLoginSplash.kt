@@ -415,8 +415,11 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
             Spacer(Modifier.height(16.dp))
 
             // T433 P3-a — segunda opção de login: QR pro celular confirmar.
-            TextButton(onClick = { modoQr = true }) {
-                Text("Entrar com QR code (celular)", color = AmbarClaro, fontSize = if (tvLogin) 19.sp else 13.sp)
+            // T436 Rodrigo: QR só faz sentido na TV (o celular é quem escaneia).
+            if (tvLogin) {
+                TextButton(onClick = { modoQr = true }) {
+                    Text("Entrar com QR code (celular)", color = AmbarClaro, fontSize = if (tvLogin) 19.sp else 13.sp)
+                }
             }
             }
             Spacer(Modifier.height(30.dp))

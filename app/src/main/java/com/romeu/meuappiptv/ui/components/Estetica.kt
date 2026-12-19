@@ -50,6 +50,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.drawBehind
@@ -240,7 +241,12 @@ fun CampoLogin(
     var focado by remember { mutableStateOf(false) }
     // T436 item 2 — o teclado do sistema não abre no foco: o campo só arma
     // depois de um CLIQUE/OK em cima dele (cortina transparente); ao sair, fecha.
-    var armado by remember { mutableStateOf(false) }
+    // T436 Rodrigo: no celular/tablet (toque) o campo nasce PRONTO — cortina é só da TV.
+    val cfgCampo = LocalConfiguration.current
+    val tvCampo = cfgCampo.smallestScreenWidthDp >= 600 ||
+        (cfgCampo.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
+        android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    var armado by remember { mutableStateOf(!tvCampo) }
     val frCampo = remember { FocusRequester() }
     val viewCampo = LocalView.current
     Box(modifier = modifier) {
