@@ -1277,10 +1277,11 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     }
 
                     // T440 — corta quando o DADO chega (corte antecipado OK, pedido
-                    // Rodrigo). Se o vídeo acabar antes: sai no máx 1,6 s depois
-                    // (grace) — sem segurar o último frame congelado, sem loop.
+                    // Rodrigo). Spec dele (auditoria 19/12): segura até 15 s se o
+                    // conteúdo não estiver pronto; acabou o vídeo antes, sai no
+                    // máx 1,6 s depois (grace) — sem frame congelado, sem loop.
                     var waitHero = 0
-                    while (waitHero < 40) {
+                    while (waitHero < 75) {
                         val homePronta = popularesHome.isNotEmpty() || popularesSeriesHome.isNotEmpty()
                         if (homePronta) break
                         if (videoTerminou && waitHero >= 32) break // vídeo fim + 1,6 s
