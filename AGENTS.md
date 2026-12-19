@@ -36,4 +36,5 @@ App Android **IPTV** (Kotlin + Jetpack Compose). Rodeia em **TV/TVBox (D-Pad)** 
 
 ## Avisos e respostas no Telegram (regra permanente)
 > Push de conclusão/erro/opções via `./avisa.sh "msg"` (Telegram @R0MEU26).
+> **Regra do Rodrigo (19/12): TODA resposta dele ganha push no TG** — não só conclusão/erro; cada reply aqui acompanha um `avisa.sh`.
 > **Quando o push pedir resposta, ESPERAR**: o watcher `docs/_aguarda_tg.mjs` (background; garantir vivo com `tg_up.cmd` na raiz — idempotente, e o Agendador `DraelTgWatcher` o relança a cada 5 min) imprime `TG> <texto>` com o que o Rodrigo digitar no Telegram — **acatar e executar** com base nessa mensagem (sem precisar repetir aqui na conversa). Em VÁRIOS terminais: o watcher é único (guard do `tg_up.cmd` + tarefa `DraelTgWatcher`); toda saída também vai p/ `_tmp/tg_watcher.log` — sessão sem push ao vivo lê esse arquivo; offset em `_tmp/.tg_offset.json` (reinício não repete backlog).
