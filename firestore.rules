@@ -17,6 +17,26 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // Pipeline dos dramas no Cloudflare R2 (T27-P1): a fila é escrita
+    // pelo app e CONSUMIDA pelo PC via REST sem auth (_tmp/consumir_fila.mjs);
+    // drama_videos guarda os links do R2 por episódio. Abertas pelas duas pontas.
+    match /drama_videos/{doc} {
+      allow read, write: if true;
+    }
+    match /drama_fila/{doc} {
+      allow read, write: if true;
+    }
+    // Metadados de episódios (FirebaseDramaCache): o app e os scripts do PC
+    // leem/escrevem sem auth — abertas.
+    match /drama_episodes/{doc} {
+      allow read, write: if true;
+    }
+    // Config lida pelo webapp sem login (chave da APIShort etc.).
+    match /app_config/{doc} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
     // Preferência/favoritos/histórico por e-mail: abertas por enquanto
     // (fluxo "Continuar sem conta" ainda escreve sem auth).
     match /user_prefs/{doc} {
