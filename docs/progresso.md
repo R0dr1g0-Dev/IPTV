@@ -8,6 +8,7 @@
 > - [ ] Vídeo novo de 15 s do Rodrigo (watcher TG).
 > - [x] **Auditoria Romi Play (push 189)**: stack (Compose, MainActivity:221/283, TelaSplash TelaLoginSplash.kt:75), rede (OkHttp manual, chave hard-coded IPTVEngine.kt, cadeias sequenciais), endpoints TMDB+dono com linhas, PerfilDispositivo.kt:73-90 avaliada (correta p/ 2 GB), cache Room tmdb_cache TTL 12 h já existe (DramaflixModels.kt:35 + IPTVEngine.kt:345) — o que pesa é o re-decode de imagens (Coil disco sobrevive); splash: cap de espera 8 s → **15 s** (spec dele), vídeo do repo = 4,08 s até o dele chegar.
 > - Otimização PAUSADA até o vídeo novo (palavra dele).
+> - [x] **T441 — entrega da medição do boot** (push 192/193): marcadores `Log.i("BOOT", t0_create/t_cut/t_banner)` + `_tmp/_bootmeasure.cjs`. Base: warm banner 5,5 s/corte 6,7 s; cold 9,25 s. C1 cadeia TMDB paralela = PIOROU cold (9,9-10,6 s) → revertida. C2 pré-aquece fileiras 1-2 (posters w500 + perfis w185) = fileiras pintadas no corte (t441_home_final). C3 crossfade off no LIMITADO. Depois: warm banner 4,9 s/corte 6,4 s; cold 9,3 s. Gargalo restante = init do app na box (~4-6 s), não o dado. Lista "itens 1 a 7" do Rodrigo chegou cortada — pedido reenvio.
 
 ## T439 (19/12) — feedback do TG: banner fluido + bordas de foco
 > - [x] **Banner**: na TVBox o giro era `scrollToPage` (pulo seco, decisão T432 de poupar GPU); voltou a `animateScrollToPage` com tween 900 ms (LinearOutSlowInEasing) — pedido "animação fluida".
