@@ -320,6 +320,13 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
     }
     // ── fim lógica Firebase ──
 
+    // T436 — TV: login maior (campos, botões e fontes) pra ler do sofá.
+    val cfgLogin = androidx.compose.ui.platform.LocalConfiguration.current
+    val tvLogin = cfgLogin.smallestScreenWidthDp >= 600 ||
+        (cfgLogin.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
+        android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    val larLogin = if (tvLogin) 520.dp else 320.dp
+
     Box(modifier = Modifier.fillMaxSize()) {
         FundoGradienteNoite(Modifier.fillMaxSize())
         ParticulasEstrelas(alphaMax = 0.4f, modifier = Modifier.fillMaxSize())
@@ -332,28 +339,28 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.height(64.dp))
-            LogoMeuIPTV(tamanhoMark = 56.dp, tamanhoTitulo = 26f, subtitulo = "Seu cinema em um só lugar")
+            LogoMeuIPTV(tamanhoMark = if (tvLogin) 84.dp else 56.dp, tamanhoTitulo = if (tvLogin) 36f else 26f, subtitulo = "Seu cinema em um só lugar")
             Spacer(Modifier.height(40.dp))
 
             if (modoQr) {
                 Spacer(Modifier.height(10.dp))
-                Text("ENTRAR COM O CELULAR", color = AmbarPrimario, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("ENTRAR COM O CELULAR", color = AmbarPrimario, fontSize = if (tvLogin) 28.sp else 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
-                Text("Escaneie com a câmera do celular — ou abra o site Romi Play logado.", color = TextoSuave, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("Escaneie com a câmera do celular — ou abra o site Romi Play logado.", color = TextoSuave, fontSize = if (tvLogin) 17.sp else 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Spacer(Modifier.height(16.dp))
                 Box(
-                    modifier = Modifier.size(240.dp).clip(RoundedCornerShape(14.dp)).background(Color.White),
+                    modifier = Modifier.size(if (tvLogin) 340.dp else 240.dp).clip(RoundedCornerShape(14.dp)).background(Color.White),
                     contentAlignment = Alignment.Center
                 ) {
-                    qrBitmap?.let { Image(it.asImageBitmap(), contentDescription = "QRCode de login", modifier = Modifier.size(220.dp)) }
+                    qrBitmap?.let { Image(it.asImageBitmap(), contentDescription = "QRCode de login", modifier = Modifier.size(if (tvLogin) 310.dp else 220.dp)) }
                 }
                 Spacer(Modifier.height(10.dp))
-                Text(qrStatus, color = TextoSuave, fontSize = 12.sp)
+                Text(qrStatus, color = TextoSuave, fontSize = if (tvLogin) 17.sp else 12.sp)
                 Spacer(Modifier.height(4.dp))
-                Text("sessão " + qrId, color = TextoSuave.copy(alpha = 0.6f), fontSize = 10.sp)
+                Text("sessão " + qrId, color = TextoSuave.copy(alpha = 0.6f), fontSize = if (tvLogin) 15.sp else 10.sp)
                 Spacer(Modifier.height(18.dp))
                 TextButton(onClick = { modoQr = false }) {
-                    Text("Voltar ao e-mail/senha", color = AmbarClaro, fontSize = 13.sp)
+                    Text("Voltar ao e-mail/senha", color = AmbarClaro, fontSize = if (tvLogin) 19.sp else 13.sp)
                 }
             } else {
             CampoLogin(
@@ -362,7 +369,7 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
                 onValorMudou = { email = it },
                 dica = "seu@email.com",
                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Email,
-                modifier = Modifier.width(320.dp)
+                modifier = Modifier.width(larLogin)
             )
             Spacer(Modifier.height(16.dp))
 
@@ -377,7 +384,7 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
                     IconButton(
                         onClick = { passwordVisible = !passwordVisible },
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(if (tvLogin) 52.dp else 40.dp)
                             .clip(CircleShape)
                             .clickable { passwordVisible = !passwordVisible }
                     ) {
@@ -388,12 +395,12 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
                         )
                     }
                 },
-                modifier = Modifier.width(320.dp)
+                modifier = Modifier.width(larLogin)
             )
             Spacer(Modifier.height(26.dp))
 
             if (errorMessage.isNotEmpty()) {
-                Text(errorMessage, color = Color(0xFFFF7A6B), fontSize = 14.sp)
+                Text(errorMessage, color = Color(0xFFFF7A6B), fontSize = if (tvLogin) 19.sp else 14.sp)
                 Spacer(Modifier.height(14.dp))
             }
 
@@ -402,19 +409,19 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
                 carregando = isLoading,
                 onClick = { if (!isLoading && email.isNotBlank() && pass.isNotBlank()) fazerLogin() },
                 modifier = Modifier
-                    .width(320.dp)
+                    .width(larLogin)
                     .efeitoFocoUniversal(onClick = { if (!isLoading && email.isNotBlank() && pass.isNotBlank()) fazerLogin() })
             )
             Spacer(Modifier.height(16.dp))
 
             // T433 P3-a — segunda opção de login: QR pro celular confirmar.
             TextButton(onClick = { modoQr = true }) {
-                Text("Entrar com QR code (celular)", color = AmbarClaro, fontSize = 13.sp)
+                Text("Entrar com QR code (celular)", color = AmbarClaro, fontSize = if (tvLogin) 19.sp else 13.sp)
             }
             }
             Spacer(Modifier.height(30.dp))
 
-            Text("Acesso seguro · Romi Play", color = TextoSuave, fontSize = 11.sp)
+            Text("Acesso seguro · Romi Play", color = TextoSuave, fontSize = if (tvLogin) 16.sp else 11.sp)
             Spacer(Modifier.height(24.dp))
         }
     }

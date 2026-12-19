@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -48,6 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
+import android.content.Context
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
@@ -234,7 +238,13 @@ fun CampoLogin(
     modifier: Modifier = Modifier
 ) {
     var focado by remember { mutableStateOf(false) }
-    Column(modifier = modifier) {
+    // T436 item 2 — o teclado do sistema não abre no foco: o campo só arma
+    // depois de um CLIQUE/OK em cima dele (cortina transparente); ao sair, fecha.
+    var armado by remember { mutableStateOf(false) }
+    val frCampo = remember { FocusRequester() }
+    val viewCampo = LocalView.current
+    Box(modifier = modifier) {
+    Column(Modifier.fillMaxWidth()) {
         Text(labelo.uppercase(), color = CinzaTexto, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
@@ -258,6 +268,8 @@ fun CampoLogin(
             ),
             modifier = Modifier
                 .fillMaxWidth()
+                .focusRequester(frCampo)
+                .focusProperties { canFocus = armado }
                 .onFocusChanged { focado = it.isFocused }
                 .shadow(
                     if (focado) 10.dp else 0.dp,
@@ -268,6 +280,22 @@ fun CampoLogin(
                 .background(NoiteSuperficie, RoundedCornerShape(16.dp))
         )
     }
+    if (!armado) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable {
+                    armado = true
+                    runCatching {
+                        (viewCampo.context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager)
+                            .showSoftInput(viewCampo, 0)
+                    }
+                }
+        )
+    }
+    }
+    LaunchedEffect(armado) { if (armado) runCatching { frCampo.requestFocus() } }
 }
 
 // ---------------------------------------------------------------- app bar flutuante (home mobile)

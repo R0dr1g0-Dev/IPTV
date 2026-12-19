@@ -40,6 +40,14 @@ import com.romeu.meuappiptv.ui.theme.TextoSuave
 import com.romeu.meuappiptv.ui.theme.TextoPrincipal
 import androidx.compose.ui.text.style.TextOverflow
 import coil.compose.AsyncImage
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import com.romeu.meuappiptv.ui.components.MenuTopoNav
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
@@ -116,6 +124,10 @@ fun FileirasNetflix(
     // verticalScroll medira altura INFINITA e derrubava o app (T433 crash).
     // A grade de 4 colunas vira fileiras de Rows com 4 cards (peso 1 cada).
     val linhasGrade = remember(filtrado) { filtrado.chunked(5) }
+    // T436 item 4 — foco nas 4 direções na grade de resultados: cima/baixo
+    // pulam pra MESMA coluna da linha vizinha; esquerda/direita na linha.
+    val reqGrade = remember(linhasGrade.size) { Array(linhasGrade.size) { Array(5) { FocusRequester() } } }
+    var linhaFocada by remember { mutableStateOf(0) }
     val conteudo: @Composable () -> Unit = {
         LazyColumn(Modifier.fillMaxSize()) {
             if (busca.isNotBlank()) {
@@ -131,9 +143,16 @@ fun FileirasNetflix(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            linhasGrade[li].forEach { j ->
+                            linhasGrade[li].forEachIndexed { ci, j ->
                                 Column(
-                                    modifier = Modifier.weight(1f).efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) } })
+                                    modifier = Modifier.weight(1f)
+                                        .focusRequester(reqGrade[li][ci])
+                                        .focusProperties {
+                                            if (li > 0) up = reqGrade[li - 1][ci]
+                                            if (li + 1 < linhasGrade.size) down = reqGrade[li + 1][ci]
+                                        }
+                                        .onFocusChanged { if (it.isFocused) linhaFocada = li }
+                                        .efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) } })
                                 ) {
                                     AsyncImage(
                                         model = "https://image.tmdb.org/t/p/w342/${j.optString("poster_path")}",
@@ -188,7 +207,18 @@ fun FileirasNetflix(
     // T433 (Rodrigo): o layout DIVIDE a tela — 30% busca à esquerda (campo +
     // teclado QWERTY sempre visíveis) | 70% filmes à direita. Os dois
     // aparecem lado a lado, NADA sobreposto.
-    Row(Modifier.fillMaxSize()) {
+    Row(
+        Modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { ev ->
+                // T436 item 5 — a partir da 1ª fileira de cards, UP sobe ao
+                // menu do topo (mesmo truque do MenuTopoNav da home).
+                if (ev.key == Key.DirectionUp && linhaFocada == 0 && MenuTopoNav.focar != null) {
+                    MenuTopoNav.focar?.invoke()
+                    true
+                } else false
+            }
+    ) {
         Column(
             Modifier
                 .weight(0.30f)
