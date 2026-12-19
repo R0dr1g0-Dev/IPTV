@@ -807,9 +807,11 @@ fun MenuTopoTV(
         modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)
             .onPreviewKeyEvent { ev ->
                 // T434 — BAIXO no menu salta direto pro banner hero.
+                // T438 — se o registro do hero sumiu (dispose de outra página
+                // do pager), NÃO engole o evento: deixa a busca geométrica.
                 if (ev.key == Key.DirectionDown && MenuTopoNav.noMenu) {
-                    MenuTopoNav.focarHero?.invoke()
-                    true
+                    val f = MenuTopoNav.focarHero
+                    if (f != null) { f(); true } else false
                 } else false
             },
         horizontalArrangement = Arrangement.spacedBy(8.dp),

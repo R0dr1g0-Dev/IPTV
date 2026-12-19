@@ -178,9 +178,9 @@ fun FileirasNetflix(
                         ) {
                             items(top10.take(10).size) { i ->
                                 val j = top10[i]
-                                CardTop10(i + 1, heroSlideDe(j, engine, isSerie)) {
+                                CardTop10(i + 1, heroSlideDe(j, engine, isSerie), onClique = {
                                     engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) }
-                                }
+                                })
                             }
                         }
                     }

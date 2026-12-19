@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -45,6 +46,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.DisposableEffect
@@ -351,6 +353,14 @@ fun TelaHome(
         // na box); com a lista já ancorada em "Continuar Assistindo", o banner entrava só
         // pela metade. Quando ele aparece pela primeira vez, volta pro topo.
         val listaFeed = rememberLazyListState()
+    val escopoFeed = rememberCoroutineScope()
+    // T438 — a matriz de foco (FocoHome) precisa do estado da lista pra
+    // scrollar até fileira lazy antes de focar.
+    DisposableEffect(listaFeed, escopoFeed) {
+        FocoHome.listaState = listaFeed
+        FocoHome.escopo = escopoFeed
+        onDispose { FocoHome.listaState = null; FocoHome.escopo = null }
+    }
         var heroJaApareceu by remember { mutableStateOf(false) }
         LaunchedEffect(slidesHero.isEmpty()) {
             if (slidesHero.isNotEmpty() && !heroJaApareceu) {
@@ -361,8 +371,10 @@ fun TelaHome(
 
         LazyColumn(state = listaFeed, modifier = Modifier.fillMaxSize().onPreviewKeyEvent { ev ->
             // T434 E2 — CIMA lá de baixo manda o foco ao menu do topo em vez
-            // de rolar o banner hero.
-            if (ev.key == Key.DirectionUp && !MenuTopoNav.noMenu) {
+            // de rolar o banner hero. T438: só quando o foco NÃO está em card
+            // (linhaFocada == null); com foco em fileira, o UP da matriz
+            // (FocoHome) sobe fileira a fileira até chegar na âncora/banner.
+            if (ev.key == Key.DirectionUp && !MenuTopoNav.noMenu && FocoHome.linhaFocada == null) {
                 MenuTopoNav.focar?.invoke()
                 true
             } else false
@@ -418,7 +430,17 @@ fun TelaHome(
                             delay(350)
                         }
                     }
-                    Box(modifier = Modifier.fillMaxWidth().height(if (ehTelevisao) 250.dp else 300.dp)) { // T21 — TV: hero era 420 e ainda ficava enorme; recentes/pessoas ficavam inalcançáveis
+                    Box(modifier = Modifier.fillMaxWidth().height(if (ehTelevisao) 250.dp else 300.dp)
+                        // T438 — A3: DOWN em QUALQUER ponto do banner (inclusive com
+                        // foco na paginação do hero) cai na âncora = 1º card da 1ª fileira.
+                        .onPreviewKeyEvent { ev ->
+                            if (ev.key == Key.DirectionDown && FocoHome.frAncora != null) {
+                                // T438 — com a fileira lazy descompessa, o foco na
+                                // âncora exige scroll antes (vaiParaAncora).
+                                FocoHome.vaiParaAncora()
+                                true
+                            } else false
+                        }) { // T21 — TV: hero era 420 e ainda ficava enorme; recentes/pessoas ficavam inalcançáveis
                         // beyondViewportPageCount: compõe o próximo slide ANTES da animação
                         // (junto com o pré-aquece acima, o giro nunca mais espera a rede)
                         HorizontalPager(state = pagerState, beyondViewportPageCount = 1, modifier = Modifier.fillMaxSize()) { page ->
@@ -467,14 +489,24 @@ fun TelaHome(
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         val frHero = remember { FocusRequester() }
                                         DisposableEffect(Unit) {
-                                            MenuTopoNav.focarHero = { runCatching { frHero.requestFocus() } }
-                                            onDispose { MenuTopoNav.focarHero = null }
+                                            // T438 — o registro só sai se AINDA for este:
+                                            // o dispose de outra página do pager não apaga
+                                            // o focoHero da página viva (senão o DOWN do
+                                            // menu morre no null).
+                                            val reg: () -> Unit = { runCatching { frHero.requestFocus() } }
+                                            MenuTopoNav.focarHero = reg
+                                            FocoHome.frHero = frHero
+                                            onDispose {
+                                                if (MenuTopoNav.focarHero === reg) MenuTopoNav.focarHero = null
+                                            }
                                         }
                                         Button(
                                             onClick = { s.item?.let { onCliqueItem(it) } },
                                             colors = ButtonDefaults.buttonColors(containerColor = AmbarPrimario, contentColor = TextoSobreAmbar),
                                             shape = RoundedCornerShape(50),
                                             modifier = Modifier.focusRequester(frHero)
+                                                // T438 — A1: DOWN no banner → âncora (1º card da 1ª fileira).
+                                                .focusProperties { FocoHome.frAncora?.let { down = it } }
                                                 .onFocusChanged { MenuTopoNav.noHero = it.isFocused }
                                                 .efeitoFocoUniversal(onClick = { s.item?.let { onCliqueItem(it) } })
                                         ) {
@@ -520,15 +552,18 @@ fun TelaHome(
                 BannerAniversario(nomeUsuario)
             }
 
-            if (historicoUnico.isNotEmpty()) {
-                item {
+            // T438 — item SEMPRE presente (índice fixo da matriz de foco);
+            // o conteúdo é que aparece quando tem dado.
+            item {
+                if (historicoUnico.isNotEmpty()) {
                     SecaoHeader("Continuar Assistindo")
+                    LinhaHome(0, historicoUnico.size, 2) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 
                         // 👇 SEM REVERSED POIS JÁ VEM ORDENADO PELO TIMESTAMP 👇
-                        items(historicoUnico) { item ->
+                        itemsIndexed(historicoUnico) { idx, item ->
 
-                            Column(modifier = Modifier.width(110.dp).efeitoFocoUniversal(onClick = { onCliqueItem(item) })) {
+                            Column(modifier = Modifier.width(110.dp).then(Modifier.focoHome(0, idx)).efeitoFocoUniversal(onClick = { onCliqueItem(item) })) {
                                 Box {
                                     AsyncImage(model = item.logoUrl, contentDescription = null, modifier = Modifier.height(160.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                                     if (item.progresso > 0) {
@@ -545,16 +580,19 @@ fun TelaHome(
                             }
                         }
                     }
+                    }
                 }
             }
 
-            if (porQueBase != null && porQueItems.isNotEmpty()) {
-                item(key = "porque_${porQueBase!!.id}") {
+            item {
+                if (porQueBase != null && porQueItems.isNotEmpty()) {
                     SecaoHeader("Porque você assistiu ${porQueBase!!.nome}")
+                    LinhaHome(1, porQueItems.size, 3) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(porQueItems) { j ->
-                            CardRecomendacao(j, engine, ehTelevisao, onCliqueItem, isSerie = porQueSerie)
+                        itemsIndexed(porQueItems) { idx, j ->
+                            CardRecomendacao(j, engine, ehTelevisao, onCliqueItem, isSerie = porQueSerie, foco = Modifier.focoHome(1, idx))
                         }
+                    }
                     }
                 }
             }
@@ -563,68 +601,80 @@ fun TelaHome(
             // precisar acessa pela aba/tile correspondente. (SecaoJogosHome,
             // LinhaJogosHome e CardAoVivo seguem definidos abaixo, sem uso na home.)
 
-            if (slidesFilmes.size >= 5) {
-                item {
+            item {
+                if (slidesFilmes.size >= 5) {
                     SecaoHeader("Top 10 Filmes")
+                    LinhaHome(2, minOf(10, slidesFilmes.size), 4) {
                     LazyRow(contentPadding = PaddingValues(start = 4.dp, end = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(slidesFilmes.take(10).size) { i ->
-                            CardTop10(i + 1, slidesFilmes[i], onClique = { slidesFilmes[i].item?.let { onCliqueItem(it) } })
+                            CardTop10(i + 1, slidesFilmes[i], onClique = { slidesFilmes[i].item?.let { onCliqueItem(it) } }, foco = Modifier.focoHome(2, i))
                         }
+                    }
                     }
                 }
             }
 
-            if (pessoas.isNotEmpty()) {
-                item {
+            item {
+                if (pessoas.isNotEmpty()) {
                     SecaoHeader("Pessoas populares")
+                    LinhaHome(3, pessoas.size, 5) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(pessoas) { pessoa ->
-                            CardPessoa(pessoa, onCliquePessoa = onPessoaClique)
+                        itemsIndexed(pessoas) { idx, pessoa ->
+                            CardPessoa(pessoa, onCliquePessoa = onPessoaClique, foco = Modifier.focoHome(3, idx))
                         }
+                    }
                     }
                 }
             }
 
-            if (popularesSeries.isNotEmpty()) {
-                item {
+            item {
+                if (popularesSeries.isNotEmpty()) {
                     SecaoHeader("Séries Recomendadas")
+                    LinhaHome(4, seriesPorGenero.size, 6) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(seriesPorGenero) { item ->
-                            CardRecomendacao(item, engine, ehTelevisao, onCliqueItem, isSerie = true)
+                        itemsIndexed(seriesPorGenero) { idx, item ->
+                            CardRecomendacao(item, engine, ehTelevisao, onCliqueItem, isSerie = true, foco = Modifier.focoHome(4, idx))
                         }
+                    }
                     }
                 }
             }
 
-            if (lancamentos.isNotEmpty()) {
-                item {
+            item {
+                if (lancamentos.isNotEmpty()) {
                     SecaoHeader("Lançamentos Recentes")
+                    LinhaHome(5, minOf(15, lancamentos.size), 7) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(lancamentos.take(15)) { item ->
-                            CardRecomendacao(item, engine, ehTelevisao, onCliqueItem)
+                        itemsIndexed(lancamentos.take(15)) { idx, item ->
+                            CardRecomendacao(item, engine, ehTelevisao, onCliqueItem, foco = Modifier.focoHome(5, idx))
                         }
+                    }
                     }
                 }
             }
 
-            if (maisFilmes.isNotEmpty()) {
-                item {
+            item {
+                if (maisFilmes.isNotEmpty()) {
                     SecaoHeader("Mais Filmes")
+                    LinhaHome(6, maisFilmes.size, 8) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(maisFilmes) { item ->
-                            CardRecomendacao(item, engine, ehTelevisao, onCliqueItem)
+                        itemsIndexed(maisFilmes) { idx, item ->
+                            CardRecomendacao(item, engine, ehTelevisao, onCliqueItem, foco = Modifier.focoHome(6, idx))
                         }
+                    }
                     }
                 }
             }
 
-            if (dramas.isNotEmpty()) {
-                item {
+            item {
+                if (dramas.isNotEmpty()) {
                     SecaoHeader("Dramas Dublados")
+                    LinhaHome(7, dramasHomeDedup.size, 9) {
                     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(dramasHomeDedup) { d ->
-                            CardDrama(d, onCliqueItem)
+                        itemsIndexed(dramasHomeDedup) { idx, d ->
+                            CardDrama(d, onCliqueItem, foco = Modifier.focoHome(7, idx))
                         }
+                    }
                     }
                 }
             }
@@ -636,11 +686,11 @@ fun TelaHome(
 // ---------------------------------------------------------------- 🎨 T8 P2 — cards do feed (pessoas + ao vivo)
 
 @Composable
-fun CardPessoa(pessoa: JSONObject, onCliquePessoa: (JSONObject) -> Unit) {
+fun CardPessoa(pessoa: JSONObject, onCliquePessoa: (JSONObject) -> Unit, foco: Modifier = Modifier) {
     val nome = pessoa.optString("name")
     val profile = pessoa.optString("profile_path")
     Column(
-        modifier = Modifier.width(72.dp).efeitoFocoUniversal(onClick = { onCliquePessoa(pessoa) }),
+        modifier = Modifier.width(72.dp).then(foco).efeitoFocoUniversal(onClick = { onCliquePessoa(pessoa) }),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
@@ -824,9 +874,9 @@ fun SecaoHeader(titulo: String) {
 }
 
 @Composable
-fun CardTop10(posicao: Int, slide: HeroSlide, onClique: () -> Unit) {
+fun CardTop10(posicao: Int, slide: HeroSlide, onClique: () -> Unit, foco: Modifier = Modifier) {
     val ctx = LocalContext.current
-    Column(modifier = Modifier.width(150.dp).efeitoFocoUniversal(onClick = onClique)) {
+    Column(modifier = Modifier.width(150.dp).then(foco).efeitoFocoUniversal(onClick = onClique)) {
         Box(modifier = Modifier.fillMaxWidth().height(172.dp).clip(RoundedCornerShape(10.dp))) {
             // número gigante âmbar atrás do poster (estilo GoCine)
             Text(
@@ -852,8 +902,8 @@ fun CardTop10(posicao: Int, slide: HeroSlide, onClique: () -> Unit) {
 }
 
 @Composable
-fun CardDrama(d: MidiaItem, onClique: (MidiaItem) -> Unit) {
-    Column(modifier = Modifier.width(110.dp).efeitoFocoUniversal(onClick = { onClique(d) })) {
+fun CardDrama(d: MidiaItem, onClique: (MidiaItem) -> Unit, foco: Modifier = Modifier) {
+    Column(modifier = Modifier.width(110.dp).then(foco).efeitoFocoUniversal(onClick = { onClique(d) })) {
         Box(Modifier.height(160.dp)) {
             AsyncImage(model = d.logoUrl, contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
             Box(modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(AmbarPrimario, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {
@@ -866,10 +916,10 @@ fun CardDrama(d: MidiaItem, onClique: (MidiaItem) -> Unit) {
 }
 
 @Composable
-fun CardRecomendacao(item: JSONObject, engine: IPTVEngine, ehTelevisao: Boolean, onCliqueItem: (MidiaItem) -> Unit, isSerie: Boolean = false) {
+fun CardRecomendacao(item: JSONObject, engine: IPTVEngine, ehTelevisao: Boolean, onCliqueItem: (MidiaItem) -> Unit, isSerie: Boolean = false, foco: Modifier = Modifier) {
     val titleKey = if (isSerie) "name" else "title"
     val nota = item.optDouble("vote_average", 0.0)
-    Column(modifier = Modifier.width(120.dp).efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(item.optString("poster_path"))?.let { onCliqueItem(it) } })) {
+    Column(modifier = Modifier.width(120.dp).then(foco).efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(item.optString("poster_path"))?.let { onCliqueItem(it) } })) {
         Box(Modifier.height(180.dp)) {
             AsyncImage(model = "https://image.tmdb.org/t/p/w500/${item.optString("poster_path")}", contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
             Box(modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(AmbarPrimario, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {

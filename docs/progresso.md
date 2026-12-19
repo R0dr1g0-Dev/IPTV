@@ -1,3 +1,25 @@
+## T438 (19/12) — Âncora de foco no banner (TVBox) + splash horizontal nova
+> - [x] Plano aprovado por Rodrigo (`docs/plano_ancora_tvbox.md`) antes de mexer.
+> - [x] `FocoHome.kt` novo: matriz de foco linha×coluna da Home (mesmo padrão da
+>       grade da busca T436): âncora = 1º card da 1ª fileira; DOWN no banner cai nela
+>       (botão Assistir `down` + intercept do Box do hero); UP volta ao banner;
+>       DOWN repetido desce fileira a fileira (coluna clampada); LEFT/RIGHT fica com
+>       o Compose (card a card).
+> - [x] Fileiras lazy: salto vertical comandado (`pedidoVertical`/`vaiParaAncora`):
+>       scroll-to-item + requestFocus quando a vizinha está descompessa; itens da
+>       LazyColumn viraram SEMPRE-presentes (índice fixo por fileira) — o conteúdo
+>       é que aparece quando tem dado.
+> - [x] Intercept de UP da home (T434 E2 → menu do topo) agora só age com foco
+>       fora dos cards (`linhaFocada == null`); em card, o UP da matriz responde.
+> - [x] Bug achado no caminho: DOWN do menu chamava `MenuTopoNav.focarHero` que o
+>       `onDispose` de OUTRA página do pager zerava (e o evento era engolido = DOWN
+>       morto) — registro agora sai só se ainda for dele + fallback geométrico.
+> - [x] Splash HORIZONTAL na TV = vídeo do Rodrigo (1280×720 h264) em
+>       `res/raw/splash_video_h.mp4` (TelaSplash já escolhe por `ehTelevisao`).
+> - [x] Testado na TVBox (192.168.1.76): prints/ua-dumps da cadeia
+>       menu→hero→âncora→fileira→fileira e subida de volta; prints `_tmp/tv438_*.png`.
+> - Obs: keycodes do D-pad no adb: 19=UP, 20=DOWN, 21=LEFT, 22=RIGHT (21≠UP!).
+
 ## T437 (19/12) — Firestore: regras finais + pipeline de dramas no R2 validado
 > - [x] Regras novas (plano T437) publicadas: `usuarios` só auth (sonda: 403 sem auth, GET e PATCH); aberta nome-a-nome o resto — bug do OR do wildcard `/{document=**}` fechado.
 > - [x] Regra nova tinha apagado o pipeline de dramas: `drama_videos` (links R2), `drama_fila` (fila que o PC consome sem auth), `drama_episodes`, `app_config` → 403. Regras finais cobrem as quatro (fila/vídeos/episodes abertas; app_config leitura aberta, escrita auth).
