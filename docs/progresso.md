@@ -6,6 +6,8 @@
 > - [ ] Rodrigo valida o boot novo na box (1ª = frio grava; 2ª = quente instantâneo).
 > - [x] **T440e (noite)**: índice M3U também cacheado (boot quente sem rede antes do corte); corte com **cross-fade 450 ms** (sumiu o frame preto); **sem loop** do vídeo (pedido dele — o reinício também quebrava a experiência), grace de 1,6 s após o vídeo acabar; pre-aquece hero **sem delay de 350 ms** (banner primeiro no desenho). Rodrigo vai mandar vídeo de 15 s: trocar `res/raw/splash_video_h.mp4` quando chegar.
 > - [ ] Vídeo novo de 15 s do Rodrigo (watcher TG).
+> - [x] **Auditoria Romi Play (push 189)**: stack (Compose, MainActivity:221/283, TelaSplash TelaLoginSplash.kt:75), rede (OkHttp manual, chave hard-coded IPTVEngine.kt, cadeias sequenciais), endpoints TMDB+dono com linhas, PerfilDispositivo.kt:73-90 avaliada (correta p/ 2 GB), cache Room tmdb_cache TTL 12 h já existe (DramaflixModels.kt:35 + IPTVEngine.kt:345) — o que pesa é o re-decode de imagens (Coil disco sobrevive); splash: cap de espera 8 s → **15 s** (spec dele), vídeo do repo = 4,08 s até o dele chegar.
+> - Otimização PAUSADA até o vídeo novo (palavra dele).
 
 ## T439 (19/12) — feedback do TG: banner fluido + bordas de foco
 > - [x] **Banner**: na TVBox o giro era `scrollToPage` (pulo seco, decisão T432 de poupar GPU); voltou a `animateScrollToPage` com tween 900 ms (LinearOutSlowInEasing) — pedido "animação fluida".
