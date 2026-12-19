@@ -282,7 +282,7 @@
     var selo = it.dublado ? '<span class="selo dub">🔊 DUB</span>' : '<span class="selo leg">LEG</span>';
     return '<button class="card focavel" data-dk="' + App.esc(dramaKey(it)) + '">' +
       selo +
-      '<img class="thumb" loading="lazy" src="' + App.esc(M3U.proxied(it.logo)) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
+      '<img class="thumb" loading="lazy" src="' + App.esc(M3U.imgSrc(it.logo)) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
       '<span class="nome">' + App.esc(it.nome) + '</span></button>';
   }
 
@@ -299,7 +299,7 @@
       html += '<div class="favHeader" style="grid-column:1/-1">⭐ SEUS FAVORITOS</div>';
       favs.forEach(function (f) {
         html += '<button class="card focavel" data-dk="' + App.esc(f.key) + '">' +
-          (f.logo ? '<img class="thumb" loading="lazy" src="' + App.esc(M3U.proxied(f.logo)) + '" alt="">' : '<div class="thumb"></div>') +
+          (f.logo ? '<img class="thumb" loading="lazy" src="' + App.esc(M3U.imgSrc(f.logo)) + '" alt="">' : '<div class="thumb"></div>') +
           '<span class="nome">' + App.esc(f.nome) + '</span></button>';
       });
     }

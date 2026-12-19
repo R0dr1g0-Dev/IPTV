@@ -118,7 +118,7 @@
       return;
     }
     wrap.innerHTML = lista.slice(0, 300).map(function (e, i) {
-      var logo = e.logo ? App.esc(M3U.proxied(e.logo)) : '';
+      var logo = e.logo ? App.esc(M3U.imgSrc(e.logo)) : '';
       return '<button class="card focavel" data-kv="' + i + '">' +
         (logo ? '<img class="thumb" loading="lazy" src="' + logo + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="thumb"></div>') +
         '<span class="nome">' + App.esc(e.nome) + '</span></button>';

@@ -206,6 +206,8 @@ body.eh-celular main > section { padding: 10px 12px 24px; }
 
 /* ---------- MODO TV (controle/D-pad: hover:none + pointer:fine) ---------- */
 body.eh-tv #topbar { padding: 14px 28px; gap: 20px; }
+/* T436 — menu sempre visível: ao subir o foco ele entra na tela sem sumir no scroll. */
+body.eh-tv #topbar { position: sticky; top: 0; z-index: 30; }
 body.eh-tv #searchWrap { flex: 1 1 260px; max-width: 420px; }
 body.eh-tv .brand { font-size: 22px; }
 body.eh-tv #tabs { margin-left: auto; }

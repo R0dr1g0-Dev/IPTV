@@ -170,6 +170,15 @@
     return proxyFixo(u);
   }
 
+  /* T436 — Tizen: <img>/<video> não precisam de CORS; pelo proxy cada
+   * card soma um round-trip e o webview engasga. Direto (ou o original
+   * desencriptado); fora do Tizen igual proxied(). */
+  function imgSrc(u) {
+    if (!u) return '';
+    if (window.tizen) { var o = originalDe(u); return o || u; }
+    return proxied(u);
+  }
+
   function texto(url) {
     function um(u) {
       return fetch(u).then(function (r) {
@@ -383,7 +392,7 @@
 
   global.M3U = {
     parseM3U: parseM3U, parseIndice: parseIndice, grupoCurto: grupoCurto,
-    texto: texto, textoC: textoC, cacheGet: cacheGet, cacheSet: cacheSet, proxied: proxied, ehProxy: ehProxy, proxyFixo: proxyFixo, pelSw: pelSw, cripto: cripto, descripto: descripto, originalDe: originalDe, fixaRelativo: fixaRelativo, casaPlaylist: casaPlaylist,
+    texto: texto, textoC: textoC, cacheGet: cacheGet, cacheSet: cacheSet, proxied: proxied, imgSrc: imgSrc, ehProxy: ehProxy, proxyFixo: proxyFixo, pelSw: pelSw, cripto: cripto, descripto: descripto, originalDe: originalDe, fixaRelativo: fixaRelativo, casaPlaylist: casaPlaylist,
     norm: norm, bate: bate,
     chaveUniao: chaveUniao, rotuloQualidade: rotuloQualidade, unificarCanais: unificarCanais,
     forcarLogo: forcarLogo

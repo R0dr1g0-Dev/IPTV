@@ -29,7 +29,7 @@
   function $(s) { return App.$(s); }
   function esc(s) { return App.esc(s); }
   /* T402 — escudos/logos da ESPN também pelo proxy (origem opaca) */
-  function px(u) { return u ? global.M3U.proxied(u) : ''; }
+  function px(u) { return u ? global.M3U.imgSrc(u) : ''; }
 
   function ehFt(j) { return j.status === 'FT' || j.status === 'CANCELLED' || j.status === 'PST'; }
   function ehAoVivo(j) { return !ehFt(j); } /* in/pre ainda conta como "no ar/agenda" */

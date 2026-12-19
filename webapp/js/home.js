@@ -165,7 +165,7 @@
     var html = hist.map(function (h, i) {
       var pos = h.pos || 0;
       var pct = (h.dur && pos) ? Math.min(100, Math.round(pos / h.dur * 100)) : 0;
-      var logo = h.logo ? App.esc(M3U.proxied(h.logo)) : '';
+      var logo = h.logo ? App.esc(M3U.imgSrc(h.logo)) : '';
       var sub = h.tipo === 'DRAMA' || h.tipo === 'SERIE' ? (h.epTitulo || 'Retomar') : (pos > 15 ? 'Retomar · ' + fmtT(pos) : 'Retomar');
       return '<button class="railCard focavel" data-hc="' + i + '">' +
         (logo ? '<img loading="lazy" src="' + logo + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="thumb"></div>') +

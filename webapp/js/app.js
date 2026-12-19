@@ -232,7 +232,7 @@
     for (i = 0; i < l.length; i++) {
       if (l[i].tipo !== tipo) continue;
       var f = l[i];
-      var logo = f.logo ? esc(M3U.proxied(f.logo)) : '';
+      var logo = f.logo ? esc(M3U.imgSrc(f.logo)) : '';
       html += '<button class="card focavel" data-fatk="' + esc(f.key) + '">' +
         (logo ? '<img class="thumb" loading="lazy" src="' + logo + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="thumb"></div>') +
         '<span class="nome">' + esc(f.nome) + '</span></button>';
@@ -314,7 +314,7 @@
   }
 
   function cardCanalHtml(c, idx) {
-    var logo = c.logo ? esc(M3U.proxied(c.logo)) : '';
+    var logo = c.logo ? esc(M3U.imgSrc(c.logo)) : '';
     return '<button class="card focavel" data-idx="' + idx + '">' +
       (logo ? '<img class="thumb" loading="lazy" src="' + logo + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="thumb num">' + (c.num || '') + '</div>') +
       '<span class="nome">' + esc(c.nome) + '</span></button>';
@@ -326,7 +326,8 @@
     var lista = b ? estado.canais.filter(function (c) { return M3U.bate(c.nome, b); }) : canaisFiltrados();
     /* T40 — favoritos ancorados quando não há busca/filtro (como no Android) */
     if (reiniciar && !b && !estado.grupoAtivo) elGridLive.innerHTML = favBlockCanais();
-    var fatia = lista.slice(estado.renderizados, estado.renderizados + LOTE);
+    var lote = document.body.classList.contains('eh-tv') ? 60 : LOTE;
+    var fatia = lista.slice(estado.renderizados, estado.renderizados + lote);
     if (!lista.length && estado.renderizados === 0 && !elGridLive.innerHTML) {
       elGridLive.innerHTML = '<div class="vazio">Nenhum canal encontrado.</div>';
       return;
@@ -439,7 +440,7 @@
       if (!lista.length) { elGridMovies.innerHTML = '<div class="vazio">Nada aqui.</div>'; return; }
       var fav = !b ? favBlockVod('FILME') : '';
       elGridMovies.innerHTML = fav + lista.map(function (e, i) {
-        var logo = e.logo ? esc(M3U.proxied(e.logo)) : '';
+        var logo = e.logo ? esc(M3U.imgSrc(e.logo)) : '';
         return '<button class="card focavel" data-mv="' + i + '" data-url="' + esc(e.url) + '" data-nome="' + esc(e.nome) + '">' +
           (logo ? '<img class="thumb" loading="lazy" src="' + logo + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="thumb"></div>') +
           '<span class="nome">' + esc(e.nome) + '</span></button>';
@@ -527,7 +528,7 @@
       if (!lista.length) { elGridSeries.innerHTML = '<div class="vazio">Nada aqui.</div>'; return; }
       var fav = !b ? favBlockVod('SERIE') : '';
       elGridSeries.innerHTML = fav + lista.map(function (e, i) {
-        var logo = e.logo ? esc(M3U.proxied(e.logo)) : '';
+        var logo = e.logo ? esc(M3U.imgSrc(e.logo)) : '';
         return '<button class="card focavel" data-sv="' + i + '">' +
           (logo ? '<img class="thumb" loading="lazy" src="' + logo + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<div class="thumb"></div>') +
           '<span class="nome">' + esc(e.nome) + '</span></button>';
@@ -599,7 +600,7 @@
   function mostraEpNav(liga) { elBtnAnt.hidden = !liga; elBtnProx.hidden = !liga; }
 
   function abrirDetalheBase(e) {
-    elDetCapa.src = e.logo ? M3U.proxied(e.logo) : '';
+    elDetCapa.src = e.logo ? M3U.imgSrc(e.logo) : '';
     elDetCapa.hidden = !e.logo;
     elDetTitulo.textContent = e.nome || '';
     elDetMeta.textContent = e.grupo || '';
@@ -1063,7 +1064,7 @@
     /* T418 — o CDN do painel (sharkcdn/soxcl) devolve 503 pro IP da Vercel:
      * quando o proxy falha, o loader cai no URL ORIGINAL (direct) e passa a
      * vez a ser direct (forcarDirect) — o IP do usuário resolve. */
-    var forcarDirect = false;
+    var forcarDirect = !!window.tizen;
     function originalDe(u) { return M3U.originalDe(u); }
     function LoaderProxy() { this.stats = mkStats(); }
     LoaderProxy.prototype.destroy = function () {};
@@ -1272,7 +1273,7 @@
     window.__tfSrc = src;
     // arquivo direto (mp4/mkv/…): <video> nativo — hls.js só entende HLS
     if (/\.(mp4|mkv|webm|m4v|mov|ts)$/i.test(src)) {
-      var srcProx = M3U.proxied(src);
+      var srcProx = window.tizen ? ((M3U.originalDe && M3U.originalDe(src)) || src) : M3U.proxied(src);
       var srcDireto = (M3U.originalDe && M3U.originalDe(src)) || src;
       elVideo.src = srcProx;
       /* T418/T419 — proxy 503 (CDN×IP da Vercel) ou http remoto: cai no arquivo DIRECTO */
@@ -1381,7 +1382,7 @@
   }
 
   function tocarFonteNativo(src, fallback, aoPronto) {
-    elVideo.src = M3U.proxied(src);
+    elVideo.src = M3U.imgSrc(src);
     if (aoPronto) aoPronto();
     elVideo.onerror = function () {
       if (fallback && fallback !== src) { tocarFonteNativo(fallback); }
@@ -1462,7 +1463,7 @@
   function focoAtual() { return document.activeElement; }
 
   function focaveis() {
-    var raiz = !elPlayer.hidden ? elPlayer : (!elDlg.hidden ? elDlg : document);
+    var raiz = !elPlayer.hidden ? elPlayer : (!elDlg.hidden ? elDlg : (!elDet.hidden ? elDet : document));
     return Array.prototype.filter.call(raiz.querySelectorAll('button, input'), function (el) {
       return !el.hidden && el.offsetParent !== null;
     });
@@ -1545,6 +1546,12 @@
     }
     if (!elDet.hidden) {
       if (tecla === 'Escape' || tecla === 'Backspace') { fecharDetalhe(); ev.preventDefault(); }
+      /* T436 — setas andam o foco DENTRO do detalhe (antes só saía por ESC:
+       * o "Assistir" era inalcançável pelo controle). */
+      else if (tecla === 'ArrowRight') { moverFoco(1, 0); ev.preventDefault(); }
+      else if (tecla === 'ArrowLeft') { moverFoco(-1, 0); ev.preventDefault(); }
+      else if (tecla === 'ArrowDown' || tecla === 'ChannelDown') { moverFoco(0, 1); ev.preventDefault(); }
+      else if (tecla === 'ArrowUp' || tecla === 'ChannelUp') { moverFoco(0, -1); ev.preventDefault(); }
       return;
     }
     if (!elDlg.hidden) {
@@ -1557,8 +1564,8 @@
     if (document.activeElement === elSeek && (tecla === 'ArrowLeft' || tecla === 'ArrowRight')) return;
     if (tecla === 'ArrowRight') { moverFoco(1, 0); ev.preventDefault(); }
     else if (tecla === 'ArrowLeft') { moverFoco(-1, 0); ev.preventDefault(); }
-    else if (tecla === 'ArrowDown') { moverFoco(0, 1); ev.preventDefault(); }
-    else if (tecla === 'ArrowUp') { moverFoco(0, -1); ev.preventDefault(); }
+    else if (tecla === 'ArrowDown' || tecla === 'ChannelDown') { moverFoco(0, 1); ev.preventDefault(); }
+    else if (tecla === 'ArrowUp' || tecla === 'ChannelUp') { moverFoco(0, -1); ev.preventDefault(); }
     else if (tecla === 'Backspace' && document.activeElement === document.body) { /* nada */ }
   }
 
