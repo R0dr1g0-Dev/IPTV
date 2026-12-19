@@ -1284,13 +1284,18 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     // Rodrigo). Spec dele (auditoria 19/12): segura até 15 s se o
                     // conteúdo não estiver pronto; acabou o vídeo antes, sai no
                     // máx 1,6 s depois (grace) — sem frame congelado, sem loop.
-                    var waitHero = 0
-                    while (waitHero < 75) {
+                    // T442 — espera em RELÓGIO PAREDE (os ticks de 200 ms viravam
+                    // ~600 ms na box com a main brigada: grace e cap saíam do ponto).
+                    val tInicioEspera = android.os.SystemClock.elapsedRealtime()
+                    var graceFim = -1L
+                    while (true) {
                         val homePronta = popularesHome.isNotEmpty() || popularesSeriesHome.isNotEmpty()
                         if (homePronta) break
-                        if (videoTerminou && waitHero >= 32) break // vídeo fim + 1,6 s
+                        val agora = android.os.SystemClock.elapsedRealtime()
+                        if (graceFim < 0 && videoTerminou) graceFim = agora + 1600
+                        if (graceFim >= 0 && agora >= graceFim) break   // vídeo fim + 1,6 s
+                        if (agora - tInicioEspera > 15000) break       // cap 15 s (spec)
                         delay(200)
-                        waitHero++
                     }
 
                     telaEstado = "home"

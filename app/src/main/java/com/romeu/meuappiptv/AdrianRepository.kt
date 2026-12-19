@@ -246,7 +246,7 @@ class AdrianRepository(
     // ==================== TMDB: BUSCA DE ATOR/ATRIZ ====================
     private suspend fun buscarAtorTMDB(nome: String): AdrianResponse? {
         return try {
-            val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+            val apiKey = "${BuildConfig.TMDB_KEY}"
             val searchUrl = "https://api.themoviedb.org/3/search/person?api_key=$apiKey&query=${Uri.encode(nome)}&language=pt-BR&include_adult=false"
             val req = okhttp3.Request.Builder().url(searchUrl).build()
             draelClient.newCall(req).execute().use { resp ->

@@ -428,32 +428,36 @@ fun TelaHome(
                     val ctxHero = LocalContext.current
                     LaunchedEffect(slidesHero) {
                         if (slidesHero.isNotEmpty()) android.util.Log.i("BOOT", "t_banner " + android.os.SystemClock.elapsedRealtime())
-                        for (s in slidesHero) {
+                        // T442 — na box LIMITADA o pré-aquece é MÍNIMO: só os 2 primeiros
+                        // slides do pager (visível + vizinho). Fileiras demais viram lazy
+                        // (LazyColumn compõe ao rolar) — nenhum pôster extra no boot.
+                        val capHero = if (com.romeu.meuappiptv.data.PerfilDispositivo.ehLeve) 2 else 6
+                        for (s in slidesHero.take(capHero)) {
                             if (s.imagemUrl.isBlank()) continue
                             runCatching {
-                                // T440 — HERO primeiro e sem pausa de 350 ms: com o delay
-                                // os backdrops entravam por ÚLTIMO no cache e o banner
-                                // desenhava depois das fileiras (experiência quebrada).
                                 loaderHero.enqueue(ImageRequest.Builder(ctxHero).data(s.imagemUrl).build())
                             }
                             delay(40)
                         }
                     }
-                    // T441 — pré-aquece as fileiras 1-2 (pôsteres w500 e perfis w185)
-                    // JUNTO com o hero: os cards entravam no Coil só depois do corte e
-                    // a home "carregava por partes" na frente do usuário.
+                    // T441 — pré-aquece a 1ª fileira visível (perfis w185); na LIMITADA
+                    // só ela — posters de filmes/séries ficam preguiçosos (LazyRow/LazyColumn).
                     val loaderLin = LocalImageLoader.current
                     val ctxLin = LocalContext.current
+                    val capPessoas = if (com.romeu.meuappiptv.data.PerfilDispositivo.ehLeve) 8 else 10
+                    val capPosters = if (com.romeu.meuappiptv.data.PerfilDispositivo.ehLeve) 0 else 8
                     LaunchedEffect(slidesFilmes, slidesSeries, pessoas) {
-                        slidesFilmes.take(8).forEach { s ->
-                            if (s.posterUrl.isNotBlank()) runCatching { loaderLin.enqueue(ImageRequest.Builder(ctxLin).data(s.posterUrl).build()) }
-                        }
-                        slidesSeries.take(8).forEach { s ->
-                            if (s.posterUrl.isNotBlank()) runCatching { loaderLin.enqueue(ImageRequest.Builder(ctxLin).data(s.posterUrl).build()) }
-                        }
-                        pessoas.take(10).forEach { p ->
+                        pessoas.take(capPessoas).forEach { p ->
                             val pp = p.optString("profile_path")
                             if (pp.isNotBlank()) runCatching { loaderLin.enqueue(ImageRequest.Builder(ctxLin).data("https://image.tmdb.org/t/p/w185/$pp").build()) }
+                        }
+                        if (capPosters > 0) {
+                            slidesFilmes.take(capPosters).forEach { s ->
+                                if (s.posterUrl.isNotBlank()) runCatching { loaderLin.enqueue(ImageRequest.Builder(ctxLin).data(s.posterUrl).build()) }
+                            }
+                            slidesSeries.take(capPosters).forEach { s ->
+                                if (s.posterUrl.isNotBlank()) runCatching { loaderLin.enqueue(ImageRequest.Builder(ctxLin).data(s.posterUrl).build()) }
+                            }
                         }
                     }
                     Box(modifier = Modifier.fillMaxWidth().height(if (ehTelevisao) 250.dp else 300.dp)

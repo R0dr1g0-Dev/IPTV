@@ -8,9 +8,19 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+import java.util.Properties
+
 android {
     namespace = "com.romeu.meuappiptv"
     compileSdk = 36
+
+    // T442 — chave do TMDB fora do código-fonte: vem de local.properties
+    // (machine-specific, fora do git) e vira BuildConfig.TMDB_KEY.
+    val localProps = Properties().apply {
+        val f = rootProject.file("local.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    val tmdbKey = localProps.getProperty("TMDB_KEY", "").trim()
 
     defaultConfig {
         applicationId = "com.romeu.meuappiptv"
@@ -23,6 +33,8 @@ android {
         versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "TMDB_KEY", "\"$tmdbKey\"")
 
         // Otimização A2 — só ABI ARM: x86/x86_64 não existe em TV Box nem celular;
         // tirar os dois corta ~40% do APK (libs nativas Media3/Coil) sem perder aparelho.
@@ -69,6 +81,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

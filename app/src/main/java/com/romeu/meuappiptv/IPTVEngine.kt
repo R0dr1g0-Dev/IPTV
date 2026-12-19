@@ -752,7 +752,7 @@ class IPTVEngine {
                 .replace(Regex("\\s+"), " ")
                 .trim()
             
-            val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+            val apiKey = "${BuildConfig.TMDB_KEY}"
             val query = URLEncoder.encode(tituloLimpo.lowercase(), "UTF-8")
             val endpoint = if (tipo == "SERIES") "search/tv" else "search/movie"
             
@@ -789,7 +789,7 @@ class IPTVEngine {
         val q = query.trim().lowercase()
         if (q.length < 2) return@withContext emptyList()
         val cacheKey = "busca2_${tipo}_$q" // T438: pool de 4 fontes (a v1 guardava pool velho)
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val endpoint = if (tipo == "SERIES") "search/tv" else "search/movie"
         // T438 B4 — pool de 4 fontes: o search do TMDB sozinho perdia filme
         // ("infe" não trazia "Assim na Terra Como no Inferno"); discover
@@ -854,7 +854,7 @@ class IPTVEngine {
             cached.json
         } else {
             val endpoint = if (tipo == "SERIES") "discover/tv" else "discover/movie"
-            val url = "https://api.themoviedb.org/3/$endpoint?api_key=540c38eeeda0791b2e0ffdd799fa06d3&with_genres=$generoId&language=pt-BR&sort_by=popularity.desc"
+            val url = "https://api.themoviedb.org/3/$endpoint?api_key=${BuildConfig.TMDB_KEY}&with_genres=$generoId&language=pt-BR&sort_by=popularity.desc"
             val b = fazerRequisicaoBruta(url)
             if (b != null) runCatching { db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, b)) }
             b
@@ -1010,7 +1010,7 @@ class IPTVEngine {
             return@withContext cached.associate { it.id to it.name }
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val url = "https://api.themoviedb.org/3/genre/$endpoint/list?api_key=$apiKey&language=pt-BR"
         val request = Request.Builder().url(url).build()
         try {
@@ -1037,7 +1037,7 @@ class IPTVEngine {
             return@withContext processarResultadosTMDB(cached.json)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val url = "https://api.themoviedb.org/3/movie/popular?api_key=$apiKey&language=pt-BR"
         val request = Request.Builder().url(url).build()
         try {
@@ -1058,7 +1058,7 @@ class IPTVEngine {
             return@withContext processarResultadosTMDB(cached.json)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val url = "https://api.themoviedb.org/3/tv/popular?api_key=$apiKey&language=pt-BR"
         val request = Request.Builder().url(url).build()
         try {
@@ -1079,7 +1079,7 @@ class IPTVEngine {
             return@withContext processarPessoasTMDB(cached.json).take(24)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val url = "https://api.themoviedb.org/3/person/popular?api_key=$apiKey&language=pt-BR&page=1"
         val request = Request.Builder().url(url).build()
         try {
@@ -1124,7 +1124,7 @@ class IPTVEngine {
             return@withContext processarResultadosTMDB(cached.json).take(6)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val endpoint = if (tipo == "SERIES") "tv" else "movie"
         val url = "https://api.themoviedb.org/3/$endpoint/$id/recommendations?api_key=$apiKey&language=pt-BR"
         val request = Request.Builder().url(url).build()
@@ -1146,7 +1146,7 @@ class IPTVEngine {
             return@withContext processarEpisodios(cached.json)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val url = "https://api.themoviedb.org/3/tv/$id/season/$seasonNumber?api_key=$apiKey&language=pt-BR"
         val request = Request.Builder().url(url).build()
         try {
@@ -1170,7 +1170,7 @@ class IPTVEngine {
     }
 
     suspend fun buscarAnimesTMDB(): Unit = withContext(Dispatchers.IO) {
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         // Task 11: Filtro original_language=ja e genre=16 (Animation)
         val url = "https://api.themoviedb.org/3/discover/tv?api_key=$apiKey&with_original_language=ja&with_genres=16&language=pt-BR&sort_by=popularity.desc"
         val request = Request.Builder().url(url).build()
@@ -1195,7 +1195,7 @@ class IPTVEngine {
         if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB) {
             return@withContext processarResultadosTMDB(cached.json)
         }
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val url = "https://api.themoviedb.org/3/movie/now_playing?api_key=$apiKey&language=pt-BR"
         val request = Request.Builder().url(url).build()
         try {
@@ -1216,7 +1216,7 @@ class IPTVEngine {
             return@withContext processarElenco(cached.json)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val endpoint = if (tipo == "SERIES") "tv" else "movie"
         val url = "https://api.themoviedb.org/3/$endpoint/$id/credits?api_key=$apiKey&language=pt-BR"
         val request = Request.Builder().url(url).build()
@@ -1248,7 +1248,7 @@ class IPTVEngine {
             return@withContext cached.json.ifEmpty { null }
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val endpoint = if (tipo == "SERIES") "tv" else "movie"
 
         Log.d(TAG, "Trailer: Buscando para ID $id ($tipo)")
@@ -1303,7 +1303,7 @@ class IPTVEngine {
             return@withContext processarCreditos(cached!!.json)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val endpoint = "https://api.themoviedb.org/3/person/$personId/combined_credits?api_key=$apiKey&language=pt-BR"
         Log.d("APP_DEBUG", "Requisição API realizada: $endpoint")
         try {
@@ -1336,7 +1336,7 @@ class IPTVEngine {
             return@withContext results?.optJSONObject(0)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val encodedQuery = URLEncoder.encode(query, "UTF-8")
         val url = "https://api.themoviedb.org/3/search/person?api_key=$apiKey&query=$encodedQuery&language=pt-BR"
         try {
@@ -1387,7 +1387,7 @@ class IPTVEngine {
             return@withContext JSONObject(cached.json)
         }
 
-        val apiKey = "540c38eeeda0791b2e0ffdd799fa06d3"
+        val apiKey = "${BuildConfig.TMDB_KEY}"
         val url = "https://api.themoviedb.org/3/person/$personId?api_key=$apiKey&language=pt-BR"
         try {
             client.newCall(Request.Builder().url(url).build()).execute().use { response ->
