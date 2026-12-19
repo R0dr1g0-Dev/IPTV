@@ -1,3 +1,10 @@
+## T439 (19/12) — feedback do TG: banner fluido + bordas de foco
+> - [x] **Banner**: na TVBox o giro era `scrollToPage` (pulo seco, decisão T432 de poupar GPU); voltou a `animateScrollToPage` com tween 900 ms (LinearOutSlowInEasing) — pedido "animação fluida".
+> - [x] **Menu**: `efeitoFocoUniversal` ganhou parâmetro `forma` (Shape) — o anel de foco agora contorna a forma real do elemento (pill 50dp no chip, 8dp na tecla) em vez de retângulo 10dp por dentro; borda do chip inativo virou `White 28%` (NoiteBorda sumia no painel do Rodrigo).
+> - [x] Tecla do teclado lateral já mantinha borda âmbar no foco (T434) — confirmado no código.
+> - [ ] Perguntas no TG (msg 167): apk antigo vs novo nos itens menu/teclado; se o travando do banner é só na troca de slide.
+> - Prints `t439_menu_foco4/6`; commit+push ok.
+
 ## T438 rodada 2 (19/12 noite) — os 4 bugs do TG + busca só no OK
 > - [x] **B4 busca "infe"**: pool de 4 fontes TMDB (search p1/p2 + discover popular + top_rated), cache Room, ordenação substring-primeiro — "Assim na Terra Como no Inferno" entra na 1ª página do grade.
 > - [x] **Busca só no OK**: `buscaDigita` (campo) vs `busca` (commit no OK; celular/IME commita ao vivo); LIMPAR limpa os dois. Testado na box: digita "infe" → fileiras normais; OK → grade "Resultados para infe".
