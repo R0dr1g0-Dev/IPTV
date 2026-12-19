@@ -173,8 +173,9 @@
           .catch(function () { /* EPG opcional */ });
       })
       .catch(function (err) {
-        msgBoot('Erro: ' + (err && err.message ? err.message : err));
-        mostraOffline();
+        var m = 'Erro: ' + (err && err.message ? err.message : err);
+        msgBoot(m);
+        mostraOffline(m);
       });
   }
   function msgBoot2(t) { /* reaproveita o boot só se ainda visível */ if (!elBoot.hidden) msgBoot(t); }
@@ -267,9 +268,17 @@
   }
 
   /* ---------- T40 — tela "Sem conexão" (offline) ---------- */
-  function mostraOffline() { if (elOffline) elOffline.hidden = false; }
+  function mostraOffline(msg) {
+    if (!elOffline) return;
+    var d = $('#offDetalhe');
+    if (d && msg) d.textContent = msg;
+    elOffline.hidden = false;
+  }
   function escondeOffline() { if (elOffline) elOffline.hidden = true; }
-  window.addEventListener('offline', mostraOffline);
+  /* Tizen manda 'offline' sem ser verdade (webview sem API de rede): só o
+   * fetch falhar de verdade mostra a tela; o erro vai escrito nela pra dar
+   * pra ler na TV sem inspetor. */
+  window.addEventListener('offline', function () { if (!window.tizen) mostraOffline(); });
   window.addEventListener('online', function () {
     escondeOffline();
     if (!estado.canais.length) ligarApp();
