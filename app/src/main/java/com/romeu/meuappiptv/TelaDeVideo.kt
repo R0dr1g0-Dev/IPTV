@@ -126,6 +126,11 @@ fun TelaDeVideoInterno(
     var mostrarConfirmacaoSair by remember { mutableStateOf(false) }
     var carregando by remember { mutableStateOf(true) }
     var mostrarControlesCustom by remember { mutableStateOf(true) }
+    // T434 — cast ativo (pílula "Encerrar cast") + chave do último load por
+    // SESSÃO+URL: toque no celular não pode re-LOADar (e reiniciar) a mesma
+    // mídia na mesma sessão.
+    var castAtivo by remember { mutableStateOf(false) }
+    var ultimaChaveLoad by remember { mutableStateOf<String?>(null) }
     // Rodada 6 — a cada toque/swipe que MOSTRA a barra, o cronômetro reinicia
     // (mesma lógica do app: aparece no toque e some sozinho depois de alguns s)
     var relogioBarra by remember { mutableIntStateOf(0) }
@@ -491,10 +496,10 @@ fun TelaDeVideoInterno(
                             var ultimoUrlEnviada by remember { mutableStateOf<String?>(null) }
                             var ultimoEnvioMs by remember { mutableStateOf(0L) }
                             var enviarMidiaCast by remember {
-                                mutableStateOf<(String) -> Unit>({})
+                                mutableStateOf<(String, Boolean) -> Unit>({ _, _ -> })
                             }
                             LaunchedEffect(url, nome, isCanal, itemCompleto) {
-                                enviarMidiaCast = { motivo ->
+                                enviarMidiaCast = { motivo: String, forcar: Boolean ->
                                     val rmc = sessionManager?.currentCastSession?.remoteMediaClient
                                     if (rmc == null) {
                                         android.util.Log.w("APP_DEBUG", "Cast: sem remoteMediaClient ($motivo)")
@@ -509,12 +514,21 @@ fun TelaDeVideoInterno(
                                                 .setMetadata(mediaMetadata)
                                                 .build()
                                             val agora = System.currentTimeMillis()
-                                            if (rmc.mediaInfo?.contentUrl == mediaInfo.contentUrl ||
-                                                (url == ultimoUrlEnviada && agora - ultimoEnvioMs < 10_000)) {
+                                            val chaveLoad = "${sessionManager?.currentCastSession?.sessionId}|$url"
+                                            // T434 — "já carregada" podia ser mediaInfo VELHO do
+                                            // receiver (mesma URL de um cast anterior): o load com
+                                            // autoplay era pulado e a TV ficava parada. `forcar`
+                                            // (1ª detecção da sessão pelo laço) re-bota o load —
+                                            // mas só 1× por sessão+url (toque no celular não
+                                            // reinicia a reprodução).
+                                            if ((!forcar && rmc.mediaInfo?.contentUrl == mediaInfo.contentUrl) ||
+                                                (url == ultimoUrlEnviada && agora - ultimoEnvioMs < 10_000) ||
+                                                (forcar && ultimaChaveLoad == chaveLoad)) {
                                                 android.util.Log.i("APP_DEBUG", "Cast: mídia já carregada, ignorando ($motivo)")
                                             } else {
                                                 ultimoUrlEnviada = url
                                                 ultimoEnvioMs = agora
+                                                ultimaChaveLoad = chaveLoad
                                                 android.util.Log.d("APP_DEBUG", "Cast: LOAD ($motivo) tipo=$tipo url=${url.take(90)}")
                                                 rmc.load(com.google.android.gms.cast.MediaLoadRequestData.Builder()
                                                     .setMediaInfo(mediaInfo)
@@ -556,7 +570,8 @@ fun TelaDeVideoInterno(
                                     if (rmc != null && sessao !== ultimoDestino) {
                                         android.util.Log.d("APP_DEBUG", "Cast: loop detectou sessão, enviando mídia")
                                         ultimoDestino = sessao
-                                        enviarMidiaCast("loop de observação")
+                                        enviarMidiaCast("loop de observação", true)
+                                        castAtivo = true
                                     }
                                     delay(1000)
                                 }
@@ -566,10 +581,12 @@ fun TelaDeVideoInterno(
                                     @SuppressLint("UseKtx")
                                     override fun onSessionStarted(session: com.google.android.gms.cast.framework.CastSession, sessionId: String) {
                                         android.util.Log.d("APP_DEBUG", "Cast: onSessionStarted $sessionId")
-                                        enviarMidiaCast("onSessionStarted")
+                                        enviarMidiaCast("onSessionStarted", false)
+                                        castAtivo = true
                                     }
                                     override fun onSessionEnded(session: com.google.android.gms.cast.framework.CastSession, error: Int) {
                                         android.util.Log.w("APP_DEBUG", "Cast: onSessionEnded erro=$error")
+                                        castAtivo = false
                                     }
                                     override fun onSessionResuming(session: com.google.android.gms.cast.framework.CastSession, sessionId: String) {}
                                     override fun onSessionResumed(session: com.google.android.gms.cast.framework.CastSession, wasSuspended: Boolean) {}
@@ -778,6 +795,18 @@ fun TelaDeVideoInterno(
                         Text(formatarTempoMillis(duracao), color = TextoPrincipal.copy(alpha = 0.7f), fontSize = 13.sp)
                     }
                 }
+            }
+        }
+
+        // T434 — com cast ativo, pílula pra ENCERRAR a conexão (Rodrigo 18/12).
+        if (castAtivo) {
+            Box(modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp)) {
+                BotaoPillGradiente("✕ Encerrar cast", onClick = {
+                    runCatching { sessionManager?.endCurrentSession(true) }
+                    castAtivo = false
+                    exoPlayer.prepare()
+                    exoPlayer.play()
+                })
             }
         }
 

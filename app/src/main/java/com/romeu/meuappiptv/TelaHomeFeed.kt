@@ -44,6 +44,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -461,11 +465,18 @@ fun TelaHome(
                                     }
                                     Spacer(Modifier.height(14.dp))
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        val frHero = remember { FocusRequester() }
+                                        DisposableEffect(Unit) {
+                                            MenuTopoNav.focarHero = { runCatching { frHero.requestFocus() } }
+                                            onDispose { MenuTopoNav.focarHero = null }
+                                        }
                                         Button(
                                             onClick = { s.item?.let { onCliqueItem(it) } },
                                             colors = ButtonDefaults.buttonColors(containerColor = AmbarPrimario, contentColor = TextoSobreAmbar),
                                             shape = RoundedCornerShape(50),
-                                            modifier = Modifier.efeitoFocoUniversal(onClick = { s.item?.let { onCliqueItem(it) } })
+                                            modifier = Modifier.focusRequester(frHero)
+                                                .onFocusChanged { MenuTopoNav.noHero = it.isFocused }
+                                                .efeitoFocoUniversal(onClick = { s.item?.let { onCliqueItem(it) } })
                                         ) {
                                             Text("▶ Assistir", fontWeight = FontWeight.Bold)
                                         }

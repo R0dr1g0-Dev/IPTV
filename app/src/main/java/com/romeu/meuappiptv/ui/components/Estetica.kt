@@ -33,6 +33,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -705,7 +709,7 @@ fun NavPillsTV(abaAtiva: Int, onAbaChange: (Int) -> Unit, modifier: Modifier = M
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, if (ativo) AmbarPrimario else NoiteBorda, RoundedCornerShape(50))
+                    .border(2.dp, if (ativo) AmbarPrimario else TextoSuave.copy(alpha = 0.45f), RoundedCornerShape(50))
                     .efeitoFocoUniversal(onClick = { onAbaChange(i) })
                     .padding(horizontal = 18.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
@@ -732,6 +736,12 @@ fun NavPillsTV(abaAtiva: Int, onAbaChange: (Int) -> Unit, modifier: Modifier = M
 object MenuTopoNav {
     var focar: (() -> Unit)? = null
     var noMenu: Boolean = false
+    // T434 — foco no "▶ Assistir" do banner: o UP deixa de ser interceptado
+    // pra que a navegação suba do banner pro menu normalmente.
+    var noHero: Boolean = false
+    // T434 — CIMA/BAIXO entre menu e banner: o menu aponta direto pro
+    // banner (e o banner de volta pro menu), sem parar nos botões do header.
+    var focarHero: (() -> Unit)? = null
 }
 
 // ---------------------------------------------------------------- MenuTopoTV
@@ -760,7 +770,14 @@ fun MenuTopoTV(
     )
     val itens = if (mostrarKids) base + ItemTopo("Kids", Icons.Filled.Toys, 5, null) else base
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)
+            .onPreviewKeyEvent { ev ->
+                // T434 — BAIXO no menu salta direto pro banner hero.
+                if (ev.key == Key.DirectionDown && MenuTopoNav.noMenu) {
+                    MenuTopoNav.focarHero?.invoke()
+                    true
+                } else false
+            },
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -777,7 +794,7 @@ fun MenuTopoTV(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
-                    .border(1.dp, if (ativo) AmbarPrimario else NoiteBorda, RoundedCornerShape(50))
+                    .border(2.dp, if (ativo) AmbarPrimario else TextoSuave.copy(alpha = 0.45f), RoundedCornerShape(50))
                     .then(if (idx == 0) Modifier.focusRequester(frPrimeiro) else Modifier)
                     .onFocusChanged { MenuTopoNav.noMenu = it.isFocused }
                     .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub) })

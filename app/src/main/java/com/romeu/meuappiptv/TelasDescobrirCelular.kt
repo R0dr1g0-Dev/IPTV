@@ -62,6 +62,7 @@ import com.romeu.meuappiptv.data.AppDatabase
 import com.romeu.meuappiptv.ui.theme.AmbarClaro
 import com.romeu.meuappiptv.ui.theme.AmbarPrimario
 import com.romeu.meuappiptv.ui.theme.NoiteBorda
+import com.romeu.meuappiptv.ui.theme.TemaApp
 import com.romeu.meuappiptv.ui.theme.NoiteSuperficie
 import com.romeu.meuappiptv.ui.theme.NoiteSuperficieAlt
 import com.romeu.meuappiptv.ui.theme.TextoSobreAmbar
@@ -186,7 +187,8 @@ fun TelaDescobrir(
                     carregandoDramaMais = carregandoDramaMais,
                     esgotadoCatalogoDrama = esgotadoCatalogoDrama,
                     onCarregarMaisDrama = onCarregarMaisDrama,
-                    modoDrama = true
+                    modoDrama = true,
+                    ehTv = true
                 )
             }
         }
@@ -306,7 +308,8 @@ fun TelaDescobrir(
                             carregandoDramaMais = carregandoDramaMais,
                             esgotadoCatalogoDrama = esgotadoCatalogoDrama,
                             onCarregarMaisDrama = onCarregarMaisDrama,
-                            modoDrama = (abaDescobrir == 2)
+                            modoDrama = (abaDescobrir == 2),
+                            ehTv = ehTv
                         )
                     }
                 }
@@ -644,7 +647,10 @@ fun LayoutParaCelular(
     onCarregarMaisDrama: ((String?) -> Unit)? = null,
     // T14 P3 — quando informado, o botão sortear abre o overlay do Aleatório
     // já filtrado na categoria selecionada (em vez de sortear direto)
-    onAbrirAleatorio: ((tipo: String, categoria: String?) -> Unit)? = null
+    onAbrirAleatorio: ((tipo: String, categoria: String?) -> Unit)? = null,
+    // T434 — na TV a busca vira gaveta LATERAL (30/70) com teclado QWERTY
+    // na tela, o mesmo modelo das fileiras Netflix (pedido Rodrigo).
+    ehTv: Boolean = false
 ) {
     // Helper: tipo de pool conforme a aba + forma de exibição da categoria (sem "|")
     fun tipoDoSortear(): String = when {
@@ -783,7 +789,7 @@ fun LayoutParaCelular(
         } else {
             comAnoIdioma
         }
-        }
+        }.also { Log.d("APP_DEBUG", "listaExibida aba=$aba modoDrama=$modoDrama: ${it.size} / base ${todosItensMesclados.size} / canais ${canais.size}") }
     }
 
     // Reset tagFiltro quando a plataforma muda (evita filtro residual)
@@ -933,8 +939,9 @@ fun LayoutParaCelular(
 
     var isSearchFocused by remember { mutableStateOf(false) }
 
+    val corpo: @Composable () -> Unit = {
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.padding(8.dp)) {
+        if (!ehTv) Column(modifier = Modifier.padding(8.dp)) {
             if (modoDescobrir) {
                 // T18 — busca OCUPA A LINHA TODA: sortear foi p/ o header (ao lado da IA)
                 // e o filtro avançado saiu do celular (não trazia nada correto).
@@ -1318,6 +1325,59 @@ fun LayoutParaCelular(
             )
         }
     }
+    }
+    // T434 — modelo teclado lateral na TV: 30% busca+QWERTY à esquerda |
+    // 70% conteúdo à direita (mesmo modelo de FileirasNetflix).
+    if (ehTv) {
+        Row(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.weight(0.30f).fillMaxHeight()
+                    .background(NoiteSuperficie).padding(10.dp)
+            ) {
+                Text("Buscar", color = AmbarPrimario, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = textoBusca,
+                    onValueChange = { onTextoBuscaMuda(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    readOnly = true,
+                    placeholder = { Text("O que vamos assistir?", color = TextoSuave, fontSize = 12.sp) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = TextoPrincipal,
+                        unfocusedTextColor = TextoPrincipal,
+                        focusedBorderColor = AmbarPrimario,
+                        unfocusedBorderColor = NoiteBorda,
+                        cursorColor = AmbarPrimario,
+                        focusedContainerColor = TemaApp.paleta.input,
+                        unfocusedContainerColor = TemaApp.paleta.input,
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                )
+                Spacer(Modifier.height(10.dp))
+                TecladoOnScreenTv(onTecla = { t ->
+                    when (t) {
+                        "⌫" -> onTextoBuscaMuda(textoBusca.dropLast(1))
+                        "LIMPAR" -> onTextoBuscaMuda("")
+                        else -> onTextoBuscaMuda(textoBusca + t)
+                    }
+                })
+                if (modoDrama) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("DUBLADO" to "DUB", "LEGENDADO" to "LEG", "TODOS" to "TODOS").forEach { (v, rot) ->
+                            TextButton(onClick = { aplicarFiltroVersao(v) }) {
+                                Text(rot, color = if (filtroVersaoDrama == v) AmbarPrimario else TextoSuave, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Digite para filtrar — vazio mostra tudo.", color = TextoSuave, fontSize = 10.sp)
+            }
+            Box(Modifier.weight(0.70f).fillMaxHeight()) { corpo() }
+        }
+    } else corpo()
 }
 
 

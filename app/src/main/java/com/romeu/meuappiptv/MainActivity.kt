@@ -1182,6 +1182,21 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                         }
                     }
 
+                    // T434 🐛 — job de CANAIS: jobVod só pega VOD; sem este job
+                    // todosCanais ficava vazia p/ sempre (aba TV sem canal nenhum).
+                    scope.launch {
+                        indices.filter { it.tipo == "CANAIS" }.forEach { item ->
+                            // ⚠️ assumePastas vira isPasta no MidiaItem: nos CANAIS tem
+                            // que ser FALSE (igual ao reload de Configurações) senão
+                            // todos os canais viram "pasta" e a grade nasce vazia.
+                            val content = engine.baixarConteudo(item.urlPlaylist, item.tipo, item.tipo != "CANAIS")
+                            if (content.isNotEmpty()) {
+                                todosCanais = todosCanais + content
+                                Log.d("APP_DEBUG", "Canais carregados em background: ${content.size}")
+                            }
+                        }
+                    }
+
                     // Se não há índice de canais, espera tudo (fallback defensivo)
                     if (indices.none { it.tipo == "CANAIS" }) jobVod.join()
                     // P0.5 (plano youcine): a HOME abre com o que já existe — os canais
@@ -1588,7 +1603,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                                             onCliqueItem(canal)
                                         }
                                     )
-                                    1 -> LayoutParaCelular(0, engine, db, canaisParaListas, categoriasFilmes, categoriasSeries, favoritosIds, toggleFavorito, onCliqueItem, itensCategoriaTv, gridStateTv, filtroTv, { cat -> filtroTv = cat }, buscaTv, { txt -> buscaTv = txt }, itensDramas, carregandoDramas, lastScrollTv, lastScrollFilmes, lastScrollSeries, { t, p -> when(t) { 0 -> lastScrollTv = p; 1 -> lastScrollFilmes = p; else -> lastScrollSeries = p } }, onWebDramaPersist, onAbrirAleatorio = { t, c -> presetAleatorio = t to c; mostrarAleatorio = true })
+                                    1 -> LayoutParaCelular(0, engine, db, canaisParaListas, categoriasFilmes, categoriasSeries, favoritosIds, toggleFavorito, onCliqueItem, itensCategoriaTv, gridStateTv, filtroTv, { cat -> filtroTv = cat }, buscaTv, { txt -> buscaTv = txt }, itensDramas, carregandoDramas, lastScrollTv, lastScrollFilmes, lastScrollSeries, { t, p -> when(t) { 0 -> lastScrollTv = p; 1 -> lastScrollFilmes = p; else -> lastScrollSeries = p } }, onWebDramaPersist, onAbrirAleatorio = { t, c -> presetAleatorio = t to c; mostrarAleatorio = true }, ehTv = true)
                                     2 -> TelaDescobrir(
                                         abaDescobrir = abaDescobrir,
                                         onAbaDescobrirChange = { novo -> abaDescobrir = novo; filtroSeries = null },
