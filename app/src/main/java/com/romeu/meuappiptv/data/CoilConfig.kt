@@ -63,7 +63,7 @@ class ImageLoaderComTeto(
         }
         val w = px(size.width)
         val h = px(size.height)
-        if (w <= 0 || h <= 0) return request // dimensão indefinida (ORIGINAL) → não mexe
+        if (w <= 0 || h <= 0) return request.newBuilder().size(Size(AMOSTRA_PADRAO, AMOSTRA_PADRAO)).build() // sem medição → amostra 480 em vez de bitmap original cheio
         if (w <= tetoPx && h <= tetoPx) return request
         val escala = minOf(1f, tetoPx.toFloat() / maxOf(w, h))
         val nw = (w * escala).toInt().coerceAtLeast(1)
@@ -79,5 +79,8 @@ class ImageLoaderComTeto(
     companion object {
         /** 800 px cobre o maior alvo real da UI (banner ≤780) com folga. */
         const val TETO_PADRAO = 800
+        /** T439 — request sem tamanho resolvido decodificava o ORIGINAL inteiro (boot
+         *  congelado na box). Amostra 480 px: leve e cobre card/logo com folga. */
+        const val AMOSTRA_PADRAO = 480
     }
 }

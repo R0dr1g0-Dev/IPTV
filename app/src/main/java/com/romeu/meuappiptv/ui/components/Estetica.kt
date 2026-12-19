@@ -854,6 +854,12 @@ fun MenuTopoTV(
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
+                // T439 — pilula do selecionado como CAMADA FILHA: o background do
+                // modifier sumia na hora que o foco entrava no menu (bug de draw
+                // nunca identificado); dentro do clip a camada sempre pinta.
+                if (ativo) {
+                    Box(Modifier.matchParentSize().clip(RoundedCornerShape(50)).background(AmbarPrimario))
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(item.icone, contentDescription = item.nome, tint = if (ativo) TextoSobreAmbar else TextoPrincipal.copy(alpha = 0.7f), modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))

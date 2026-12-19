@@ -1812,6 +1812,10 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
     }
 
     Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+        // T439 — a home fica FORA do when (um slot só): no corte splash->home o
+        // nó não é destruído/recriado e a rede nunca recomeça do zero (a tela
+        // preta do boot era essa recriação).
+        if (telaEstado == "home" || telaEstado == "splash") ConteudoHome()
         when (telaEstado) {
             "login" -> TelaDeLogin { u, p, exp, nome, email, perfilCompleto ->
                 prefs.edit {
@@ -1840,15 +1844,8 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                 },
                 onTrocarConta = { telaEstado = "login" },
             )
-            "splash" -> {
-                // T439 — a home já compõe EMBAIXO do vídeo de splash: a rede
-                // começa agora e o corte splash->home não mostra mais tela preta.
-                Box(Modifier.fillMaxSize()) {
-                    ConteudoHome()
-                    TelaSplash(ehTelevisao = ehTelevisao, onVideoEnded = { videoTerminou = true })
-                }
-            }
-            "home" -> ConteudoHome()
+            "splash" -> { /* conteúdo já composto embaixo; splash vira overlay no fim do when */ }
+            "home" -> { /* conteúdo composto embaixo do when (slot único) */ }
             "detalhes" -> TelaDeDetalhesMidia(midiaSelecionada, ehTelevisao, engine, db, onAssistirClick = { item ->
                 engine.salvarHistorico(context, item, if (item.tipo == "SERIES") midiaSelecionada else null)
                 // Se for série, guardamos o parente para voltar corretamente do player
@@ -2066,6 +2063,9 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                 onVoltar = { telaEstado = "home" }
             )
             }
+
+        // T439 — splash por cima da home já carregada (overlay, não troca de slot).
+        if (telaEstado == "splash") TelaSplash(ehTelevisao = ehTelevisao, onVideoEnded = { videoTerminou = true })
 
         // Task 4: Detalhes Dramaflix (Consistência com Séries) - Overlay para ficar na frente
         if (mostrarDramaDetalhes && dramaSelecionado != null) {
