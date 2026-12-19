@@ -8,6 +8,10 @@
 > - [x] **Bug do avisa**: `AVISA_FOTO=_tmp\x.png` (barra invertida) e `set VAR=v & cmd` (espaço no fim) quebravam o `[ -f ]` → texto sem foto; fix = barra normal + `set "VAR=v"` (push 176 chegou com foto). Registrado no AGENTS.md.
 > - [x] **Correções do anel + boot (T439e)**: anel invisível no chip selecionado+focado (âmbar sobre âmbar) → novo parâmetro `corFoco` no `efeitoFocoUniversal`; chip selecionado+focado usa anel escuro `0xFF241A02`. Foco pós-OK: `FocusRequester` por chip + `pedidoFocoChip` (LaunchedEffect 150 ms). Boot: corpo da home extraído (`ConteudoHome`) e composto EMBAIXO do `TelaSplash` — rede começa durante o vídeo; sem tela preta nem carga por partes no corte.
 > - [ ] Rodrigo confirma no remote: anel no selecionado focado + boot limpo.
+> - [x] **Video do menu (push 183)** + diagnóstico do pilula-sumia: log `MENUATIVO` provou `ativo=true` com a pilula ausente na tela → o `background` do modifier do chip não pintava com foco no menu; **pilula virou camada filha** (`Box(matchParentSize.clip.background(Ambar))`) → sempre pinta (crop_menu4: foco em Filmes + pilula no Início).
+> - [x] **Boot sem tela preta**: home fora do `when` (slot único `home|splash`) — o corte splash→home não recria o nó (stripC_t07 = home carregada no frame seguinte ao splash); `ImageLoaderComTeto` amostra 480 px quando o request vem sem tamanho (decode leve na box).
+> - [x] Push 184 com crop da pilula corrigida; commits+push ok.
+> - [ ] Rodrigo re-testa: menu (foco em 3 itens) + boot limpo.
 > - Prints `t439e_focoSel`, `t439d_home`, `t439b_posOK2/posDIR2`; commits+push ok.
 
 ## T438 rodada 2 (19/12 noite) — os 4 bugs do TG + busca só no OK
