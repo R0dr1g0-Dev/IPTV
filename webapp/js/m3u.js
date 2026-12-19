@@ -105,6 +105,10 @@
   function fixaRelativo(u) {
     var s = String(u || '');
     if (/^https?:\/\//i.test(s)) return s;
+    /* T436 — Tizen: os corpos do proxy chegam com caminho relativo
+     * (/api/proxy?u=…, /proxy/…, /sw-pass/…); o servidor interno do widget
+     * não conhece esses caminhos → absoluta no MESMO proxy. */
+    if (window.tizen && /^\/(api\/proxy\?|proxy\/|sw-pass\/)/.test(s)) return PROXY_ABS + s;
     var remoto = location.protocol === 'http:' && !window.tizen && !ehLocal();
     /* T428 — em host nosso o proxy é same-origin (sem PROXY_ABS da Vercel) */
     var PS = hostNosso() ? '' : PROXY_ABS;
