@@ -103,7 +103,10 @@ fun TelaSplash(ehTelevisao: Boolean, onVideoEnded: () -> Unit) {
                         onVideoEnded()
                     }
                 })
-                exo.setMediaItem(MediaItem.fromUri("android.resource://" + ctx.packageName + "/" + R.raw.splash_video))
+                exo.setMediaItem(MediaItem.fromUri(
+                    "android.resource://" + ctx.packageName + "/" +
+                        (if (ehTelevisao) R.raw.splash_video_h else R.raw.splash_video)
+                ))
                 exo.prepare()
                 exo.playWhenReady = true
                 pv
