@@ -540,6 +540,27 @@ fun AppPrincipalLayout(engine: IPTVEngine, feedbackNumero: String, db: AppDataba
 
     var telaEstado by remember { mutableStateOf(if (userLogado.isEmpty() || passLogada.isEmpty()) "login" else if (com.romeu.meuappiptv.data.PlanoVigente.ehVigente(prefs.getString("EXPIRACAO", "") ?: "")) "splash" else "vencido") }
     var midiaSelecionada by remember { mutableStateOf<MidiaItem?>(null) }
+
+    // T434 E4 — "enviar pra TV": o celular escolhe o título e grava
+    // abrir/abrirTs na sessão; a TV abre os detalhes do item.
+    val sessaoAbrir = remember { prefs.getString("SESSAO_CONTROLE", "") ?: "" }
+    if (sessaoAbrir.isNotEmpty()) {
+        LaunchedEffect(sessaoAbrir) {
+            var ultimoAbrir = ""
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("sessoes").document(sessaoAbrir)
+                .addSnapshotListener { snap, _ ->
+                    val ab = snap?.getString("abrir").orEmpty()
+                    if (ab.isNotEmpty() && ab != ultimoAbrir) {
+                        ultimoAbrir = ab
+                        engine.obterItemPorLogo(ab)?.let { item ->
+                            midiaSelecionada = item
+                            telaEstado = "detalhes"
+                        }
+                    }
+                }
+        }
+    }
     // T23 — programa que a EPG cruzou com cada jogo (canal.id → ProgramaEPG): quando
     // Rodrigo abre um canal pela aba Jogos, o player usa isto como fallback de "AGORA"
     // caso o tvg-id do canal não resolva sozinho. (escopo ALTO: usado no "player".)
@@ -1617,7 +1638,8 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                                         favoritosItens = favoritosItens,
                                         onSairClick = { prefs.edit { clear() }; com.romeu.meuappiptv.data.PerfilFirestore.emailUsuario = ""; telaEstado = "login" },
                                         onVerificarUpdate = { checarAtualizacaoManual() },
-                                        onAleatorioClick = { presetAleatorio = null; mostrarAleatorio = true }
+                                        onAleatorioClick = { presetAleatorio = null; mostrarAleatorio = true },
+                                        onControleClick = { telaEstado = "controle" }
                                     )
                                     5 -> if (temCriancasNav) {
                                         // T18 — área Kids (aba própria)
@@ -1755,7 +1777,8 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                                         favoritosItens = favoritosItens,
                                         onSairClick = { prefs.edit { clear() }; com.romeu.meuappiptv.data.PerfilFirestore.emailUsuario = ""; telaEstado = "login" },
                                         onVerificarUpdate = { checarAtualizacaoManual() },
-                                        onAleatorioClick = { presetAleatorio = null; mostrarAleatorio = true }
+                                        onAleatorioClick = { presetAleatorio = null; mostrarAleatorio = true },
+                                        onControleClick = { telaEstado = "controle" }
                                     )
                                     5 -> if (temCriancasNav) {
                                         // T18 — área Kids (aba própria)
@@ -1975,6 +1998,10 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     }
                 )
             }
+            "controle" -> TelaControleCelular(
+                engine = engine,
+                onVoltar = { abaAtiva = 4 },
+            )
             "configuracoes" -> TelaConfiguracoes(
                 engine = engine,
                 user = userLogado,

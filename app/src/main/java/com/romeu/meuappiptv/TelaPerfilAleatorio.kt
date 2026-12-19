@@ -101,7 +101,8 @@ fun TelaPerfil(
     favoritosItens: List<MidiaItem> = emptyList(),
     onSairClick: () -> Unit = {},
     onVerificarUpdate: (() -> Unit)? = null,
-    onAleatorioClick: () -> Unit = {}
+    onAleatorioClick: () -> Unit = {},
+    onControleClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     Log.d("APP_DEBUG", "Perfil carregado")
@@ -162,7 +163,7 @@ fun TelaPerfil(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         CardPerfilTopo(nomeExibido, emailReal, dataExpiracao.ifEmpty { null })
                         if (stats.isNotEmpty()) FaixaStats(stats)
-                        SecaoOpcoesPerfil(onConfigClick, onVerificarUpdate, versaoApp, { mostrarSobre = true })
+                        SecaoOpcoesPerfil(onConfigClick, onVerificarUpdate, versaoApp, { mostrarSobre = true }, onControleClick)
                         RodapePerfil(onSairClick, versaoApp)
                     }
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -181,7 +182,7 @@ fun TelaPerfil(
                     if (stats.isNotEmpty()) item { FaixaStats(stats) }
                     if (historicoUnico.isNotEmpty()) item { SecaoContinuarAssistindo(historicoUnico, onCliqueItem) }
                     item { SecaoAcessoRapido({ overlay = "favoritos" }, { overlay = "historico" }, onBuscaAIClick, onAleatorioClick, umaLinha = false) }
-                    item { SecaoOpcoesPerfil(onConfigClick, onVerificarUpdate, versaoApp, { mostrarSobre = true }) }
+                    item { SecaoOpcoesPerfil(onConfigClick, onVerificarUpdate, versaoApp, { mostrarSobre = true }, onControleClick) }
                     item { RodapePerfil(onSairClick, versaoApp) }
                 }
             }
@@ -649,11 +650,13 @@ fun SecaoAcessoRapido(onFavoritos: () -> Unit, onHistorico: () -> Unit, onIA: ()
 }
 
 @Composable
-fun SecaoOpcoesPerfil(onConfig: () -> Unit, onVerificarUpdate: (() -> Unit)?, versao: String, onSobre: () -> Unit) {
+fun SecaoOpcoesPerfil(onConfig: () -> Unit, onVerificarUpdate: (() -> Unit)?, versao: String, onSobre: () -> Unit, onControle: () -> Unit = {}) {
     val context = LocalContext.current
     // T32 — seletor de tema (Escuro / Claro / Azul Mineiral)
     var mostrarDialogoTema by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // T434 E4 — o celular inteiro vira controle da TVBox.
+        ItemOpcaoPerfil(Icons.Filled.Smartphone, "Controle TVBox", "Celular vira controle: D-pad + enviar filme pra TV", onControle)
         ItemOpcaoPerfil(Icons.Filled.Settings, "Configurações & Cache", "M3U, EPG e cache de imagens", onConfig)
         ItemOpcaoPerfil(Icons.Filled.Palette, "Tema & Aparência", TemaApp.modo.rotulo, onClick = { mostrarDialogoTema = true })
         if (onVerificarUpdate != null) {

@@ -165,7 +165,7 @@ fun TelaConfiguracoes(
                     runCatching {
                         com.google.firebase.firestore.FirebaseFirestore.getInstance()
                             .collection("sessoes").document(id)
-                            .set(mapOf("status" to "aguardando", "criadoEm" to System.currentTimeMillis(), "device" to "tvbox"))
+                            .set(mapOf("status" to "aguardando", "criadoEm" to System.currentTimeMillis(), "device" to "tvbox", "code" to codeDeSessao(id)))
                     }
                 }
                 sessaoCtrl = id
@@ -195,7 +195,13 @@ fun TelaConfiguracoes(
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Escaneie com o celular", color = TextoPrincipal, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
+                    // T434 E4 — código estilo AnyDesk p/ o APP parear sem câmera.
+                    Text(
+                        "Código do app: " + codeDeSessao(sessaoCtrl),
+                        color = AmbarPrimario, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp,
+                    )
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         "Abre o site Romi Play e liga o CONTROLE: o pad do site move o foco deste app na TVBox (setas/OK/voltar/play). Passa pela nuvem (Firestore), então funciona de qualquer rede, não só a mesma.",
                         color = TextoSuave, fontSize = 11.5.sp

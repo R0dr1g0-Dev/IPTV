@@ -175,7 +175,7 @@ fun TelaDeLogin(onLoginClick: (String, String, String, String, String, Boolean) 
         qrId = id
         val ref = firestore.collection("sessoes").document(id)
         runCatching {
-            ref.set(mapOf("status" to "aguardando", "criadoEm" to System.currentTimeMillis(), "device" to "tvbox")).await()
+            ref.set(mapOf("status" to "aguardando", "criadoEm" to System.currentTimeMillis(), "device" to "tvbox", "code" to codeDeSessao(id))).await()
         }
         qrBitmap = bitmapQr("https://romiplay.rj.r.appspot.com/?sess=" + id, 480)
         qrStatus = "Aguardando o celular confirmar…"
