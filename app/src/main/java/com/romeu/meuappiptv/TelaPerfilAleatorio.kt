@@ -112,7 +112,7 @@ fun TelaPerfil(
         val vistos = (engine.carregarHistorico(context, "FILMES") + engine.carregarHistorico(context, "SERIES") + engine.carregarHistorico(context, "DRAMAS"))
             .filter { item ->
                 val nomeUpper = (item.nome ?: "").uppercase()
-                !nomeUpper.contains("""EPISÓDIO\s*\d+""".toRegex()) && !nomeUpper.contains("""EPISODIO\s*\d+""".toRegex())
+                !nomeUpper.contains(RX_EPISODIO)
             }
         val idsVistos = linkedSetOf<String>()
         vistos.filter { idsVistos.add(it.id) }.sortedByDescending { it.timestampDoUltimoAcesso }

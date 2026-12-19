@@ -47,8 +47,9 @@ import com.romeu.meuappiptv.ui.theme.TextoPrincipal
 import com.romeu.meuappiptv.ui.theme.TextoSuave
 
 /** Extrai ano entre parênteses do nome: "Dune (2021)" -> 2021. */
+internal val RX_ANO_PAR = Regex("\\((\\d{4})\\)")
 fun extrairAno(nome: String): Int? =
-    Regex("\\((\\d{4})\\)").find(nome)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1900..2030 }
+    RX_ANO_PAR.find(nome)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1900..2030 }
 
 /** Tag de idioma inferida do nome/categoria: "DUB" | "LEG" | null. */
 fun tagIdiomaItem(item: MidiaItem): String? {

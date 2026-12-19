@@ -120,7 +120,7 @@ fun TelaHome(
         .filter { item ->
             val nomeUpper = (item.nome ?: "").uppercase()
             // Se o nome contiver "EPISÓDIO" ou "EPISODIO" seguido de qualquer dígito, ele é rejeitado (retorna false)
-            !nomeUpper.contains("""EPISÓDIO\s*\d+""".toRegex()) && !nomeUpper.contains("""EPISODIO\s*\d+""".toRegex())
+            !nomeUpper.contains(RX_EPISODIO)
         }
         .sortedByDescending { it.timestampDoUltimoAcesso }
         .take(10)
@@ -890,3 +890,6 @@ fun CardRecomendacao(item: JSONObject, engine: IPTVEngine, ehTelevisao: Boolean,
 // 🎨 T8 P2b — Perfil repaginado TOTAL (card topo, stats, continuar, rápido, opções)
 // ============================================================================
 
+
+// T436 — regex memoizado (ANR na TVBox: Regex novo por card/frame).
+internal val RX_EPISODIO = Regex("""EPIS[ÓO]DIO\s*\d+""")

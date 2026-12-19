@@ -153,8 +153,8 @@ private fun gruposStreaming(canais: List<MidiaItem>): List<GrupoStreaming> {
     for (c in canais) {
         if (c.tipo != "CANAIS" || c.isPasta) continue
         var base = c.nome.substringBefore(":").substringBefore("|").trim()
-        base = Regex("\\s*(fhd|uhd|hd|sd|4k|h265|h264|dublado|legendado|²|³)", RegexOption.IGNORE_CASE).replace(base, " ")
-        base = Regex("\\s+\\d+$").replace(base, "").trim()
+        base = RX_MARCA_QUALIDADE.replace(base, " ")
+        base = RX_MARCA_NUMERO.replace(base, "").trim()
         if (base.isEmpty()) continue
         val nb = JogoMatcher.normalizar(base)
         if (KW_STREAMING.none { nb.contains(it) }) continue

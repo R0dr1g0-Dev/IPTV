@@ -1106,19 +1106,15 @@ object ApishortApi {
         return pt >= es + it + id
     }
 
-    /** T18 — contagem de marcadores por idioma (PT/ES/IT-TR/ID/EN) num texto. */
+    /** T18 — contagem de marcadores por idioma (PT/ES/IT-TR/ID/EN) num texto.
+     *  T436 — Regex memoizado no top-level (ANR na TVBox: regex gigante por item). */
     private fun contarMarcadores(t: String): IntArray {
-        val pt = Regex("""[ãõ]|ção|ões|ç[oa]|\bnh[eoa]\b|\blh[aoe]\b|\bvocê\b|\bnao\b|\bmeu\b|\bminha\b|\bseu\b|\bsua\b|\bnoss[oa]\b|\bdo\b|\bda\b|\bdos\b|\bdas\b|\bpel[oa]\b|a gente|\bpra\b|\bquem\b|coisa|saudade|coraç|minha vida|\bem casa\b|\bvou\b|menina|menino|esposa|marido\b|\bquatro\b|\bela\b|\bele\b""")
-            .findAll(t).count()
-        val es = Regex("""ñ|¿|¡|\bde la\b|\bdel\b|\bal\b|\bc[oó]mo\b|\bqu[eé]\b|\bm[ií][oa]\b|\btuy[oa]s?\b|\bhasta\b|adi[óo]s|\botra vez\b|\bquiero\b|siempre|veces|\btienes\b|\beres\b|aci[óo]n|enci[óo]n|imiento|\by\b|\bse[ñn]ora|\bel\b|\bla\b|\blas\b|\blos\b|\bpor un\b|\bw+[ío][oa]\b|sirvienta|\bhij[oa]s?\b|nunca|as[ií]\b|tambi[eé]n|demasiad|\bhizo\b|hicieron|mucho[s]?\b|\bcuatro\b|\bcinco\b|\bsu\b|\bseacab\u00f3\b|fiel criada|hermanastra|\buna\b|\bvenganza\b|\bmafios[oa]s?\b|\bjefe?s?\b|\bcasa de\b|\bc/[ío]n\b|aquel\w*|all[íi]\b|despu[eé]s|entonces|\bhola\b|sangre|fuego|luna|recuerd[ao]s?\b|olvid\w*|prohibid[oa]s?\b|legado\b""")
-            .findAll(t).count()
-        val it = Regex("""\b(?:amore|donna|sono|anche|piu|storia|ilk|sevgi|ask|senin)\b""")
-            .findAll(t).count()
+        val pt = RX_MAR_PT.findAll(t).count()
+        val es = RX_MAR_ES.findAll(t).count()
+        val it = RX_MAR_IT.findAll(t).count()
         // T18 — indon/malai (dramawave ID) + sufixo -kan ("Menjinakkan", "Memecatku…") + inglês claro (flickreels EN)
-        val id = Regex("""\b(?:yang|dan|aku|dia|sang|punya|sebuah|untuk|dengan|dari|suara|istri|suami|raja|ratu|pangeran|putri|pewaris|miliarder|menjadi|ternyata|sebelum|sesudah|hingga|antara|tidak|akan|sudah|masih|hidup|mati|cinta|rindu|janji|ombak|kau|dirimu|dirinya|ibu|ayah|anak)\b|[a-z]{2,}kan\b""")
-            .findAll(t).count()
-        val en = Regex("""\b(?:the|his|her|my|is|are|was|were|you|your|and|of|with|for|dragon|king|queen|god|married|walked|ruined|rejected|bodyguard|chubby|nanny|craves|human|pillow|groom|mage|soldier|beggar)\b""")
-            .findAll(t).count()
+        val id = RX_MAR_ID.findAll(t).count()
+        val en = RX_MAR_EN.findAll(t).count()
         return intArrayOf(pt, es, it, id, en)
     }
 
@@ -1612,3 +1608,10 @@ fun progressoDramaMarcarVisto(prefs: SharedPreferences, midiaId: String, ep: Int
 /** 1º não-assistido; tudo visto → o último (retomar do fim). */
 fun proximoEpDoProgresso(vistos: Set<Int>, eps: List<DramaEpisodio>): DramaEpisodio? =
     eps.firstOrNull { it.numero !in vistos } ?: eps.lastOrNull()?.takeIf { eps.isNotEmpty() }
+
+// T436 — regex de idioma memoizados (fora do corpo da funcao; ANR na TVBox).
+internal val RX_MAR_PT = Regex("""[ãõ]|ção|ões|ç[oa]|\bnh[eoa]\b|\blh[aoe]\b|\bvocê\b|\bnao\b|\bmeu\b|\bminha\b|\bseu\b|\bsua\b|\bnoss[oa]\b|\bdo\b|\bda\b|\bdos\b|\bdas\b|\bpel[oa]\b|a gente|\bpra\b|\bquem\b|coisa|saudade|coraç|minha vida|\bem casa\b|\bvou\b|menina|menino|esposa|marido\b|\bquatro\b|\bela\b|\bele\b""")
+internal val RX_MAR_ES = Regex("""ñ|¿|¡|\bde la\b|\bdel\b|\bal\b|\bc[oó]mo\b|\bqu[eé]\b|\bm[ií][oa]\b|\btuy[oa]s?\b|\bhasta\b|adi[óo]s|\botra vez\b|\bquiero\b|siempre|veces|\btienes\b|\beres\b|aci[óo]n|enci[óo]n|imiento|\by\b|\bse[ñn]ora|\bel\b|\bla\b|\blas\b|\blos\b|\bpor un\b|\bw+[ío][oa]\b|sirvienta|\bhij[oa]s?\b|nunca|as[ií]\b|tambi[eé]n|demasiad|\bhizo\b|hicieron|mucho[s]?\b|\bcuatro\b|\bcinco\b|\bsu\b|\bseacab\u00f3\b|fiel criada|hermanastra|\buna\b|\bvenganza\b|\bmafios[oa]s?\b|\bjefe?s?\b|\bcasa de\b|\bc/[ío]n\b|aquel\w*|all[íi]\b|despu[eé]s|entonces|\bhola\b|sangre|fuego|luna|recuerd[ao]s?\b|olvid\w*|prohibid[oa]s?\b|legado\b""")
+internal val RX_MAR_IT = Regex("""\b(?:amore|donna|sono|anche|piu|storia|ilk|sevgi|ask|senin)\b""")
+internal val RX_MAR_ID = Regex("""\b(?:yang|dan|aku|dia|sang|punya|sebuah|untuk|dengan|dari|suara|istri|suami|raja|ratu|pangeran|putri|pewaris|miliarder|menjadi|ternyata|sebelum|sesudah|hingga|antara|tidak|akan|sudah|masih|hidup|mati|cinta|rindu|janji|ombak|kau|dirimu|dirinya|ibu|ayah|anak)\b|[a-z]{2,}kan\b""")
+internal val RX_MAR_EN = Regex("""\b(?:the|his|her|my|is|are|was|were|you|your|and|of|with|for|dragon|king|queen|god|married|walked|ruined|rejected|bodyguard|chubby|nanny|craves|human|pillow|groom|mage|soldier|beggar)\b""")

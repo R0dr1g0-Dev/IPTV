@@ -2226,19 +2226,25 @@ fun TelaSemConexao(onRetry: () -> Unit) {
 internal fun dedupVisualDramas(lista: List<MidiaItem>): List<MidiaItem> {
     if (lista.size < 2) return lista
     val reSufixo = Regex("""\((?:dublado|legendado)[^)]*\)|\[(?:dublado|legendado)\]""", RegexOption.IGNORE_CASE)
+    val reM = Regex("\\p{M}")
+    val reEspacos = Regex("\\s+")
     val grupos = LinkedHashMap<String, MutableList<MidiaItem>>()
     for (m in lista) {
         val n = java.text.Normalizer.normalize(m.nome, java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\p{M}"), "").lowercase()
+            .replace(reM, "").lowercase()
             .let { reSufixo.replace(it, " ") }
             .map { if (it.isLetterOrDigit()) it else ' ' }
-            .joinToString("").replace(Regex("\\s+"), " ").trim()
+            .joinToString("").replace(reEspacos, " ").trim()
         grupos.getOrPut("${m.categoria}|$n|${m.dublado}") { mutableListOf() }.add(m)
     }
     return grupos.values.map { g -> g.maxByOrNull { it.id }!! }
 }
 
 // ==================== T18 — micro-delights de perfil (aniversário) ====================
+
+internal val RX_ANO_ISO = Regex("^\\d{4}-\\d{1,2}-\\d{1,2}$")
+internal val RX_DIA_MES = Regex("(\\d{1,2})[^\\d]+(\\d{1,2})")
+internal val RX_MN = Regex("\\p{Mn}+")
 
 /** True se NASCIMENTO (dd/mm/aaaa, dd-mm-aaaa ou aaaa-mm-dd) cai no dia/mês de hoje. */
 fun aniversarioHoje(nasc: String): Boolean {
@@ -2247,11 +2253,11 @@ fun aniversarioHoje(nasc: String): Boolean {
     val cal = java.util.Calendar.getInstance()
     val dia = cal.get(java.util.Calendar.DAY_OF_MONTH)
     val mes = cal.get(java.util.Calendar.MONTH) + 1
-    if (Regex("^\\d{4}-\\d{1,2}-\\d{1,2}$").matches(s)) {
+    if (RX_ANO_ISO.matches(s)) {
         val p = s.split("-")
         return p[1].toIntOrNull() == mes && p[2].toIntOrNull() == dia
     }
-    val m = Regex("(\\d{1,2})[^\\d]+(\\d{1,2})").find(s) ?: return false
+    val m = RX_DIA_MES.find(s) ?: return false
     val g1 = m.groupValues[1].toIntOrNull() ?: return false
     val g2 = m.groupValues[2].toIntOrNull() ?: return false
     // dd/mm assumido; se algum lado >12, troca (tolerante a mm/dd)
@@ -2293,11 +2299,11 @@ fun BannerAniversario(nomeUsuario: String) {
 // ==================== T18 — área Kids (TEM_CRIANCAS) ====================
 
 fun normKids(s: String): String =
-    java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+    java.text.Normalizer.normalize(s.lowercase(), java.text.Normalizer.Form.NFD).replace(RX_MN, "")
 
 // ── T23 #9 — HOME PERSONALIZADA: gêneros do questionário/cadastro → ids TMDB (movie+tv)
 fun normSemAcento(s: String): String =
-    java.text.Normalizer.normalize(s.lowercase().trim(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+    java.text.Normalizer.normalize(s.lowercase().trim(), java.text.Normalizer.Form.NFD).replace(RX_MN, "")
 
 val GENEROS_Q_A_IDS: Map<String, Set<Int>> = mapOf(
     "acao" to setOf(28, 10759),                  // Ação · Ação & Aventura (TV)
