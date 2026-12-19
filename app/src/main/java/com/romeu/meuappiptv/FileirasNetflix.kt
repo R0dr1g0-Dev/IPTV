@@ -203,6 +203,9 @@ fun FileirasNetflix(
                 onValueChange = { busca = it },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
+                // T434 — na TV o campo NÃO abre o teclado nativo: só recebe
+                // as teclas do teclado virtual (readOnly = sem IME).
+                readOnly = ehTelevisao,
                 placeholder = { Text("O que vamos assistir?", color = TextoSuave, fontSize = 12.sp) },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = TextoPrincipal,

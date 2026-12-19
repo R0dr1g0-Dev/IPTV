@@ -896,11 +896,15 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
 
 @Composable
 private fun TeclaTv(rotulo: String, modifier: Modifier = Modifier, on: () -> Unit) {
+    // T434 — tecla focada MANTÉM a borda (vira âmbar): antes o foco comia a
+    // borda e a tecla "sumia" no painel escuro.
+    var focado by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .background(NoiteSuperficieAlt)
-            .border(1.dp, NoiteBorda, RoundedCornerShape(8.dp))
+            .border(1.dp, if (focado) AmbarPrimario else NoiteBorda, RoundedCornerShape(8.dp))
+            .onFocusChanged { focado = it.isFocused }
             .efeitoFocoUniversal(onClick = on)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center

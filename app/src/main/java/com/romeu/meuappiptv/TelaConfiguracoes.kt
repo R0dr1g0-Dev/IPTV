@@ -1,6 +1,7 @@
 package com.romeu.meuappiptv
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
@@ -72,6 +73,8 @@ fun TelaConfiguracoes(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // T434 — o VOLTAR do controle (BACK) fecha as configurações, não só o ícone.
+    BackHandler { onVoltar() }
     var carregandoFilmes by remember { mutableStateOf(false) }
     var carregandoSeries by remember { mutableStateOf(false) }
     var mostrarSucesso by remember { mutableStateOf(false) }
