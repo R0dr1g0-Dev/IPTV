@@ -10,6 +10,8 @@
 > - Otimização PAUSADA até o vídeo novo (palavra dele).
 > - [x] **T441 — entrega da medição do boot** (push 192/193): marcadores `Log.i("BOOT", t0_create/t_cut/t_banner)` + `_tmp/_bootmeasure.cjs`. Base: warm banner 5,5 s/corte 6,7 s; cold 9,25 s. C1 cadeia TMDB paralela = PIOROU cold (9,9-10,6 s) → revertida. C2 pré-aquece fileiras 1-2 (posters w500 + perfis w185) = fileiras pintadas no corte (t441_home_final). C3 crossfade off no LIMITADO. Depois: warm banner 4,9 s/corte 6,4 s; cold 9,3 s. Gargalo restante = init do app na box (~4-6 s), não o dado. Lista "itens 1 a 7" do Rodrigo chegou cortada — pedido reenvio.
 
+> - [x] **T442 — itens faltantes da lista do Rodrigo (push 195)**: item 1 = único `original` no boot era o hero estático (TelaHomeFeed.kt:160) → w780/w500; item 2 = pré-aquece mínimo no LIMITADO (2 slides do pager + 8 perfis; pôsteres lazy) e folgado no ELEVADO; item 3 = chave TMDB → `BuildConfig.TMDB_KEY` via local.properties (bug do espaço no fim da linha → 401 → home vazia, corrigido com trim()); bônus = espera do corte em relógio de parede (ticks da box viravam ~600 ms). Números: cold corte 8,5 s (base 9,25); warm 6,9/5,7 (ruído ±0,5).
+
 ## T439 (19/12) — feedback do TG: banner fluido + bordas de foco
 > - [x] **Banner**: na TVBox o giro era `scrollToPage` (pulo seco, decisão T432 de poupar GPU); voltou a `animateScrollToPage` com tween 900 ms (LinearOutSlowInEasing) — pedido "animação fluida".
 > - [x] **Menu**: `efeitoFocoUniversal` ganhou parâmetro `forma` (Shape) — o anel de foco agora contorna a forma real do elemento (pill 50dp no chip, 8dp na tecla) em vez de retângulo 10dp por dentro; borda do chip inativo virou `White 28%` (NoiteBorda sumia no painel do Rodrigo).
