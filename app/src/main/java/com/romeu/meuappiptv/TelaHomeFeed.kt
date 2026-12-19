@@ -427,6 +427,7 @@ fun TelaHome(
                     val loaderHero = LocalImageLoader.current
                     val ctxHero = LocalContext.current
                     LaunchedEffect(slidesHero) {
+                        if (slidesHero.isNotEmpty()) android.util.Log.i("BOOT", "t_banner " + android.os.SystemClock.elapsedRealtime())
                         for (s in slidesHero) {
                             if (s.imagemUrl.isBlank()) continue
                             runCatching {
@@ -436,6 +437,23 @@ fun TelaHome(
                                 loaderHero.enqueue(ImageRequest.Builder(ctxHero).data(s.imagemUrl).build())
                             }
                             delay(40)
+                        }
+                    }
+                    // T441 — pré-aquece as fileiras 1-2 (pôsteres w500 e perfis w185)
+                    // JUNTO com o hero: os cards entravam no Coil só depois do corte e
+                    // a home "carregava por partes" na frente do usuário.
+                    val loaderLin = LocalImageLoader.current
+                    val ctxLin = LocalContext.current
+                    LaunchedEffect(slidesFilmes, slidesSeries, pessoas) {
+                        slidesFilmes.take(8).forEach { s ->
+                            if (s.posterUrl.isNotBlank()) runCatching { loaderLin.enqueue(ImageRequest.Builder(ctxLin).data(s.posterUrl).build()) }
+                        }
+                        slidesSeries.take(8).forEach { s ->
+                            if (s.posterUrl.isNotBlank()) runCatching { loaderLin.enqueue(ImageRequest.Builder(ctxLin).data(s.posterUrl).build()) }
+                        }
+                        pessoas.take(10).forEach { p ->
+                            val pp = p.optString("profile_path")
+                            if (pp.isNotBlank()) runCatching { loaderLin.enqueue(ImageRequest.Builder(ctxLin).data("https://image.tmdb.org/t/p/w185/$pp").build()) }
                         }
                     }
                     Box(modifier = Modifier.fillMaxWidth().height(if (ehTelevisao) 250.dp else 300.dp)
@@ -463,7 +481,10 @@ fun TelaHome(
                                 scaleY = 1f - (off * 0.05f).coerceIn(0f, 0.25f)
                             }) {
                                 AsyncImage(
-                                    model = ImageRequest.Builder(context).data(s.imagemUrl).crossfade(true)
+                                    // T441 — crossfade liga só onde tem folga: na box 2 GB
+                                    // (LIMITADO) cada imagem ainda animava alpha na draw;
+                                    // sem ele o bitmap pinta direto.
+                                    model = ImageRequest.Builder(context).data(s.imagemUrl).crossfade(!com.romeu.meuappiptv.data.PerfilDispositivo.ehLeve)
                                         .error(android.R.drawable.ic_menu_gallery).fallback(android.R.drawable.ic_menu_gallery).build(),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,

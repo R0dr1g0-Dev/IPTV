@@ -109,6 +109,8 @@ import com.romeu.meuappiptv.ui.theme.TextoPrincipal
 import com.romeu.meuappiptv.ui.theme.TextoSuave
 import com.romeu.meuappiptv.ui.theme.TemaApp
 import com.romeu.meuappiptv.ui.components.*
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -233,6 +235,7 @@ class MainActivity : FragmentActivity() {
         // entre o clique e o 1º frame (em API <31, como a box, a lib emula o splash).
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        android.util.Log.i("BOOT", "t0_create " + android.os.SystemClock.elapsedRealtime())
         com.romeu.meuappiptv.data.AppHttp.init(this) // B1 — cache de disco do OkHttpClient único
         
         // Ativar aceleração de ‘hardware’ (Correção ‘Trailer’/Vídeo Preto)
@@ -1248,15 +1251,16 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     carregandoHome = true
                     scope.launch {
                         if (cacheHome == null) {
+                            // T441 — MEDIDO: cadeia em PARALELO (4 async) piorou o boot
+                            // frio na box de 2 GB (9.9-10.6 s vs 9.25 s em sequência) —
+                            // picos de heap dos 4 http juntos (aviso do T20 confirmado).
+                            // Fica a sequência; o ganho veio do cache + pré-aquece.
                             try {
                                 val resM = engine.buscarPopularesTMDB(db)
                                 val resS = engine.buscarPopularesSeriesTMDB(db)
-                                // Só sobrescreve com resultado NÃO-vazio (o jobVod também preenche
-                                // quando chega depois — quem terminar primeiro não apaga o outro).
                                 if (resM.isNotEmpty()) popularesHome = resM
                                 if (resS.isNotEmpty()) popularesSeriesHome = resS
                             } catch (_: Exception) {}
-                            // T20 P6 — box fraca: TMDB em CADEIA (era 4 http simultâneos no boot → picos de heap)
                             runCatching { lancamentosHome = engine.buscarLancamentosTMDB(db) }
                             runCatching { pessoasHome = engine.buscarPessoasPopularesTMDB(db) }
                             HomeCache.salvar(context, popularesHome, popularesSeriesHome, lancamentosHome, pessoasHome, indices)
@@ -1291,6 +1295,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
 
                     telaEstado = "home"
                     splashOver = true
+                    android.util.Log.i("BOOT", "t_cut " + android.os.SystemClock.elapsedRealtime())
                     Log.d("APP_DEBUG", "Inicialização concluída")
 
                     // Task 11 removidо (08/12): buscarAnimesTMDB ia ao TMDB a CADA boot sem
