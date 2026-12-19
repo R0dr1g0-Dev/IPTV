@@ -3,7 +3,10 @@
 > - [x] **Menu**: `efeitoFocoUniversal` ganhou parâmetro `forma` (Shape) — o anel de foco agora contorna a forma real do elemento (pill 50dp no chip, 8dp na tecla) em vez de retângulo 10dp por dentro; borda do chip inativo virou `White 28%` (NoiteBorda sumia no painel do Rodrigo).
 > - [x] Tecla do teclado lateral já mantinha borda âmbar no foco (T434) — confirmado no código.
 > - [ ] Perguntas no TG (msg 167): apk antigo vs novo nos itens menu/teclado; se o travando do banner é só na troca de slide.
-> - Prints `t439_menu_foco4/6`; commit+push ok.
+> - [x] **Foto do Rodrigo (tv real)**: chip selecionado sem pilula ambar (texto preto no escuro) + anel de foco sumindo por um momento. Correções: estado de foco dos chips subiu pro menu (`chipFocado` na Row — remember por chip zerava em recomposicao); borda do chip focado = AmbarClaro no próprio chip; import AmbarClaro em Estetica.
+> - [x] Observação no box: após OK num chip, o traversal do D-pad pode puxar o foco pra fora do menu (anel no avatar R) — provável causa do “anel sumiu”.
+> - [x] **Bug do avisa**: `AVISA_FOTO=_tmp\x.png` (barra invertida) e `set VAR=v & cmd` (espaço no fim) quebravam o `[ -f ]` → texto sem foto; fix = barra normal + `set "VAR=v"` (push 176 chegou com foto). Registrado no AGENTS.md.
+> - Prints `t439_menu_foco4/6`, `t439b_posDIR`; commits+push ok.
 
 ## T438 rodada 2 (19/12 noite) — os 4 bugs do TG + busca só no OK
 > - [x] **B4 busca "infe"**: pool de 4 fontes TMDB (search p1/p2 + discover popular + top_rated), cache Room, ordenação substring-primeiro — "Assim na Terra Como no Inferno" entra na 1ª página do grade.
