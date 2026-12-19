@@ -36,8 +36,10 @@ rodar a sonda de novo: `usuarios` tem que virar **403**.
 ## 3. Plano de ação (ordem)
 - [x] A1 sonda sem credencial escrita (`_tmp/_probe_rules.mjs`).
 - [x] A2 `firestore.rules` no repo como fonte da verdade.
-- [ ] A3 Rodrigo: colar `firestore.rules` no console → Publicar → eu rodo a sonda
-      de novo (usuarios = 403).
+- [x] A3 Rodrigo: colar `firestore.rules` no console → Publicar → sonda rodou:
+      **usuarios 403 sem auth (GET e PATCH)** e 200 no aberto; app logado lê normal
+      (home TVBox com dados). Fecho 19/12 — o bug do “200 teimoso” foi o wildcard
+      `/{document=**}` (matches são OR).
 - [ ] A4 Apertar escrita de `user_*` por e-mail do auth (depois do passo "sem conta" migrar).
 - [ ] A5 Limpeza de `sessoes` velhas (function ou job no app).
 - [ ] A6 Escrita de `dramas_*` = auth.
