@@ -98,6 +98,7 @@ import com.romeu.meuappiptv.data.DramaflixItem
 import com.romeu.meuappiptv.data.DramaflixScraper
 import com.romeu.meuappiptv.data.DramaEpisodio
 import com.romeu.meuappiptv.data.DirectDramaScraper
+import com.romeu.meuappiptv.data.HomeCache
 import com.romeu.meuappiptv.ui.theme.MeuAppIPTVTheme
 import com.romeu.meuappiptv.ui.theme.AmbarClaro
 import com.romeu.meuappiptv.ui.theme.AmbarPrimario
@@ -1179,6 +1180,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                             val rS = engine.buscarPopularesSeriesTMDB(db)
                             popularesHome = rM
                             popularesSeriesHome = rS
+                            HomeCache.salvar(context, rM, rS, lancamentosHome, pessoasHome)
                             android.util.Log.d("APP_DEBUG", "Hero pós-VOD: ${rM.size} filmes / ${rS.size} séries")
                         }
                     }
@@ -1222,21 +1224,34 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                         }
                     }
 
+                    // T440 — cache PERSISTENTE da home: a 2ª abertura nasce com a
+                    // home pronta (banner incluso) e sem queimar rede/CPU no boot
+                    // (pedido Rodrigo: guardar o que já carregou, uso mínimo de recursos).
+                    val cacheHome = if (HomeCache.valido(context, 12)) HomeCache.carregar(context) else null
+                    if (cacheHome != null) {
+                        popularesHome = cacheHome.populares
+                        popularesSeriesHome = cacheHome.series
+                        lancamentosHome = cacheHome.lancamentos
+                        pessoasHome = cacheHome.pessoas
+                    }
                     // TMDB populares em background — home mostra skeleton até carregar
                     carregandoHome = true
                     scope.launch {
-                        try {
-                            val resM = engine.buscarPopularesTMDB(db)
-                            val resS = engine.buscarPopularesSeriesTMDB(db)
-                            // Só sobrescreve com resultado NÃO-vazio (o jobVod também preenche
-                            // quando chega depois — quem terminar primeiro não apaga o outro).
-                            if (resM.isNotEmpty()) popularesHome = resM
-                            if (resS.isNotEmpty()) popularesSeriesHome = resS
-                        } catch (_: Exception) {}
+                        if (cacheHome == null) {
+                            try {
+                                val resM = engine.buscarPopularesTMDB(db)
+                                val resS = engine.buscarPopularesSeriesTMDB(db)
+                                // Só sobrescreve com resultado NÃO-vazio (o jobVod também preenche
+                                // quando chega depois — quem terminar primeiro não apaga o outro).
+                                if (resM.isNotEmpty()) popularesHome = resM
+                                if (resS.isNotEmpty()) popularesSeriesHome = resS
+                            } catch (_: Exception) {}
+                            // T20 P6 — box fraca: TMDB em CADEIA (era 4 http simultâneos no boot → picos de heap)
+                            runCatching { lancamentosHome = engine.buscarLancamentosTMDB(db) }
+                            runCatching { pessoasHome = engine.buscarPessoasPopularesTMDB(db) }
+                            HomeCache.salvar(context, popularesHome, popularesSeriesHome, lancamentosHome, pessoasHome)
+                        }
                         carregandoHome = false
-                        // T20 P6 — box fraca: TMDB em CADEIA (era 4 http simultâneos no boot → picos de heap)
-                        runCatching { lancamentosHome = engine.buscarLancamentosTMDB(db) }
-                        runCatching { pessoasHome = engine.buscarPessoasPopularesTMDB(db) }
                     }
 
                     // Garante que o splash dure pelo menos 1500ms
@@ -1250,7 +1265,16 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                         delay(200)
                         waitCount++
                     }
-                    
+
+                    // T440 — o corte só cai com o BANNER pronto: a home sem banner
+                    // (banner chegando depois do conteúdo inferior) era a experiência
+                    // quebrada. Com cache o teste passa na hora; sem cache espera até 5 s.
+                    var waitHero = 0
+                    while (popularesHome.isEmpty() && popularesSeriesHome.isEmpty() && waitHero < 25) {
+                        delay(200)
+                        waitHero++
+                    }
+
                     telaEstado = "home"
                     Log.d("APP_DEBUG", "Inicialização concluída")
 
