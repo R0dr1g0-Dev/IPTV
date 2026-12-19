@@ -382,6 +382,17 @@ fun TelaHome(
                 true
             } else false
         }, contentPadding = PaddingValues(top = 96.dp)) {
+            // T443 — nunca Home vazia em silêncio: sem dados E sem cache, a mensagem
+            // clara fica no topo do feed; com cache os dados respondem normalmente.
+            if (!carregando && populares.isEmpty() && popularesSeries.isEmpty() &&
+                pessoas.isEmpty() && lancamentos.isEmpty() && dramas.isEmpty() && historicoTotal.isEmpty()) {
+                item(key = "tmdb_vazio") {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Catálogo TMDB sem dados agora", color = TextoPrincipal, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("Erro de auth/rede (código no log TMDB_HTTP) e cache de 12 h vazio — abra de novo com rede para preencher o cache.", color = TextoPrincipal.copy(alpha = 0.7f), fontSize = 13.sp)
+                    }
+                }
+            }
             if (slidesHero.isNotEmpty()) {
                 item(key = "hero_aba$abaHero") {
                     // T41 (pedido Rodrigo) — pager INFINITO: páginas virtuais (1000 ciclos

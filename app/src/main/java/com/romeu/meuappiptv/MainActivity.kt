@@ -1271,15 +1271,11 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     // Garante que o splash dure pelo menos 1500ms
                     val elapsed = System.currentTimeMillis() - startTime
                     if (elapsed < 1500) delay(1500 - elapsed)
-                    
-                    // T431 — espera o vídeo de splash terminar em QUALQUER tela
-                    // (a TVBox também mostra o vídeo agora); máx 6 s extra.
-                    var waitCount = 0
-                    while (!videoTerminou && waitCount < 30) { // Max 6s extra de espera
-                        delay(200)
-                        waitCount++
-                    }
 
+                    // T443 — o loop de ticks do T431 (30 × 200 ms) SAÍU: na box cada
+                    // tick virava ~500 ms e ele segurava o corte até o vídeo de 15 s
+                    // acabar. Quem manda agora é o relógio de parede abaixo.
+                    
                     // T440 — corta quando o DADO chega (corte antecipado OK, pedido
                     // Rodrigo). Spec dele (auditoria 19/12): segura até 15 s se o
                     // conteúdo não estiver pronto; acabou o vídeo antes, sai no

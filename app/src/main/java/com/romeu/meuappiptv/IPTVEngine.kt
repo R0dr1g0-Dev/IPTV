@@ -870,6 +870,8 @@ class IPTVEngine {
     private fun fazerRequisicaoBruta(url: String): String? {
         val request = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()
         client.newCall(request).execute().use { response ->
+            // T443 — 401/rede nunca falha calado: loga o código HTTP do lado do erro
+            if (!response.isSuccessful) Log.w("TMDB_HTTP", "HTTP " + response.code + " em " + url.take(90))
             return response.body?.string()
         }
     }
