@@ -96,6 +96,11 @@ object FocoHome {
                         runCatching { st.scrollToItem(0) }
                         delay(220)
                         runCatching { frHero?.requestFocus() }
+                        // T438 — o scrollIntoView do foco alinha o botão "Assistir"
+                        // na borda e corta o TOPO do banner sob a barra fixa;
+                        // re-scrolla pro item 0 depois do foco.
+                        delay(80)
+                        runCatching { st.scrollToItem(0) }
                     }
                 } else runCatching { frHero?.requestFocus() }
             }
