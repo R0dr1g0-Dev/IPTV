@@ -132,9 +132,11 @@
   }
   function proxyFixo(u) {
     if (!/^https?:\/\//i.test(u)) return fixaRelativo(u);
-    /* Tizen: o widget roda do servidor interno (não existe /proxy/) e o
-     * <access origin="*"/> do config.xml já libera o cross-origin → fetch DIRECTO. */
-    if (window.tizen) return u;
+    /* Tizen: o widget roda do servidor interno (não existe /proxy/); o
+     * <access origin="*"/> libera o domínio no runtime mas o servidor ainda
+     * precisa mandar CORS — bin2/zed7 não mandam → fetch pelo proxy ABSOLUTO
+     * (mesmo caminho do https no phone). Stream (video/hls) não passa aqui. */
+    if (window.tizen) return PROXY_ABS + '/api/proxy?u=' + cripto(u);
     if (location.protocol === 'https:') {
       /* T426 — página https corta http (mixed content) ANTES do SW: então o
        * alvo http vai por /sw-pass/<b64> (same-origin, https) e o SW busca o
