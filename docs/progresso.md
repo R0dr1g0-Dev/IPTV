@@ -1,3 +1,11 @@
+## T437 (19/12) — Firestore: regras finais + pipeline de dramas no R2 validado
+> - [x] Regras novas (plano T437) publicadas: `usuarios` só auth (sonda: 403 sem auth, GET e PATCH); aberta nome-a-nome o resto — bug do OR do wildcard `/{document=**}` fechado.
+> - [x] Regra nova tinha apagado o pipeline de dramas: `drama_videos` (links R2), `drama_fila` (fila que o PC consome sem auth), `drama_episodes`, `app_config` → 403. Regras finais cobrem as quatro (fila/vídeos/episodes abertas; app_config leitura aberta, escrita auth).
+> - [x] Consumidor da fila (`_tmp/consumir_fila.mjs`) tinha 3 bugs: `pagePageSize` (inválido → fila “vazia”), `api()` só aceitava `{` (dramabox devolve array), platform do id (`split('_')[0]` = “drama”) → todos corrigidos.
+> - [x] `_tmp/hospedar_eps.mjs`: ffmpeg/ffprobe fora do PATH (agora ffmpeg-static/ffprobe-static do `_tmp`) + **suporte a .mp4 direto** (APIShort/dramabox devolvem mp4, não HLS).
+> - [x] EP1 de “Me Rejeite, Rei Dragão” (drama_as_dramabox_42000022423) hospedado: 16,8 MB h264 → R2 → link gravado em `drama_videos/…/Ep1.videoUrl`; fila drenada. URL do R2 responde 200 video/mp4.
+> - Pendência cosmética: campos `codec`/`resolucao`/`durMs` do doc vieram `?`/`0x0`/`0` (ffprobe não rodou no PC — investigating).
+
 ## T436 (19/12) — pedido Telegram: 6 ajustes de D-pad/TV no app Android
 > - [x] 1. Login: na TV campos 520dp, fontes/botões/QR maiores (`tvLogin` em TelaLoginSplash).
 > - [x] 2. Teclado do sistema não abre no foco: cortina transparente no `CampoLogin` — só OK/click arma o campo e mostra o IME (mesmo padrão da CaixaDeBusca).
