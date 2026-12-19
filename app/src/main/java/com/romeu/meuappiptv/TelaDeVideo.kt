@@ -268,7 +268,7 @@ fun TelaDeVideoInterno(
         idAnteriorZap = id
     }
 
-    BackHandler { mostrarConfirmacaoSair = true }
+    BackHandler { onVoltar() }
 
     if (mostrarConfirmacaoSair) {
         AlertDialog(

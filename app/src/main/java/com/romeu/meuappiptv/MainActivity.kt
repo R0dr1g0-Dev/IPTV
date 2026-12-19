@@ -846,6 +846,9 @@ fun AppPrincipalLayout(engine: IPTVEngine, feedbackNumero: String, db: AppDataba
                 }
             }
             pastaAberta != null -> pastaAberta = null
+            // T434 E5 — BACK em aba ≠ Início volta ao INÍCIO; o diálogo
+            // "deseja sair?" só aparece na própria home.
+            telaEstado == "home" && abaAtiva != 0 -> { abaAtiva = 0; filtroFilmes = null; filtroSeries = null }
             telaEstado == "home" -> mostrarSairApp = true
             telaEstado == "drama_detalhes" -> telaEstado = "home"
             telaEstado == "drama_player" -> {

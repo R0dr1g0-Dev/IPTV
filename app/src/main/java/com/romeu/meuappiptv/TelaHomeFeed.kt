@@ -41,6 +41,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -352,7 +355,14 @@ fun TelaHome(
             }
         }
 
-        LazyColumn(state = listaFeed, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 96.dp)) {
+        LazyColumn(state = listaFeed, modifier = Modifier.fillMaxSize().onPreviewKeyEvent { ev ->
+            // T434 E2 — CIMA lá de baixo manda o foco ao menu do topo em vez
+            // de rolar o banner hero.
+            if (ev.key == Key.DirectionUp && !MenuTopoNav.noMenu) {
+                MenuTopoNav.focar?.invoke()
+                true
+            } else false
+        }, contentPadding = PaddingValues(top = 96.dp)) {
             if (slidesHero.isNotEmpty()) {
                 item(key = "hero_aba$abaHero") {
                     // T41 (pedido Rodrigo) — pager INFINITO: páginas virtuais (1000 ciclos

@@ -30,6 +30,9 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -723,6 +726,14 @@ fun NavPillsTV(abaAtiva: Int, onAbaChange: (Int) -> Unit, modifier: Modifier = M
     }
 }
 
+// ---------------------------------------------------------------- MenuTopoNav
+/** T434 E2 — a home chama `MenuTopoNav.focar()` para mandar o foco ao menu
+ * do topo quando o controle aperta CIMA lá de baixo (o banner não rola). */
+object MenuTopoNav {
+    var focar: (() -> Unit)? = null
+    var noMenu: Boolean = false
+}
+
 // ---------------------------------------------------------------- MenuTopoTV
 /** T433 P1 — menu NO TOPO da TVBox (pedido Rodrigo: "os menus irem para
  * cima"): pills ícone+label em coluna única (Filmes/Séries/Dramas já são
@@ -753,15 +764,22 @@ fun MenuTopoTV(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val frPrimeiro = remember { FocusRequester() }
+        DisposableEffect(Unit) {
+            MenuTopoNav.focar = { runCatching { frPrimeiro.requestFocus() } }
+            onDispose { MenuTopoNav.focar = null }
+        }
         Icon(Icons.Filled.Movie, contentDescription = null, tint = AmbarPrimario, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(6.dp))
-        itens.forEach { item ->
+        itens.forEachIndexed { idx, item ->
             val ativo = item.aba == abaAtiva && (item.sub == null || (abaAtiva == 2 && subDescobrir == item.sub))
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
                     .border(1.dp, if (ativo) AmbarPrimario else NoiteBorda, RoundedCornerShape(50))
+                    .then(if (idx == 0) Modifier.focusRequester(frPrimeiro) else Modifier)
+                    .onFocusChanged { MenuTopoNav.noMenu = it.isFocused }
                     .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub) })
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
