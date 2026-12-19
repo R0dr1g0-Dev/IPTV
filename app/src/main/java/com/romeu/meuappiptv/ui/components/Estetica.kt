@@ -833,10 +833,10 @@ fun MenuTopoTV(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
-                    .border(2.dp, if (ativo) AmbarPrimario else NoiteBorda, RoundedCornerShape(50))
+                    .border(2.dp, if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
                     .then(if (idx == 0) Modifier.focusRequester(frPrimeiro) else Modifier)
                     .onFocusChanged { MenuTopoNav.noMenu = it.isFocused }
-                    .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub) })
+                    .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub) }, forma = RoundedCornerShape(50))
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {

@@ -51,6 +51,7 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -152,7 +153,7 @@ fun obterProgramaAtual(programacao: List<ProgramaEPG>?): Pair<ProgramaEPG?, Prog
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier {
+fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)? = null, forma: Shape = RoundedCornerShape(10.dp)): Modifier {
     // T41 (T34-Alta 2) — foco LEVE na TV: sem mouse na box, o `pointerInput`
     // (hover) e o estado `isHovered` eram peso morto em CADA card (centenas na
     // grade — cada movimento de D-pad ressincronizava tudo). Na TV: só o estado
@@ -172,8 +173,8 @@ fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)?
             .onFocusChanged { estadoFoco -> focado = estadoFoco.isFocused }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .scale(escalaFoco)
-            .border(width = if (focado) 2.dp else 0.dp, color = if (focado) AmbarClaro else Color.Transparent, shape = RoundedCornerShape(10.dp))
-            .clip(RoundedCornerShape(10.dp))
+            .border(width = if (focado) 2.dp else 0.dp, color = if (focado) AmbarClaro else Color.Transparent, shape = forma)
+            .clip(forma)
     }
     var isFocused by remember { mutableStateOf(false) }
     var isHovered by remember { mutableStateOf(false) }
@@ -206,8 +207,8 @@ fun Modifier.efeitoFocoUniversal(onClick: () -> Unit, onLongClick: (() -> Unit)?
             onLongClick = onLongClick
         )
         .scale(scale)
-        .border(width = if (isActive) 2.dp else 0.dp, color = borderColor, shape = RoundedCornerShape(10.dp))
-        .clip(RoundedCornerShape(10.dp))
+        .border(width = if (isActive) 2.dp else 0.dp, color = borderColor, shape = forma)
+        .clip(forma)
 }
 
 @androidx.annotation.Keep

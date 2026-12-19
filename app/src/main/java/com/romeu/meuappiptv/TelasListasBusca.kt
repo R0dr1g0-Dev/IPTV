@@ -906,7 +906,7 @@ private fun TeclaTv(rotulo: String, modifier: Modifier = Modifier, on: () -> Uni
             .background(NoiteSuperficieAlt)
             .border(1.dp, if (focado) AmbarPrimario else NoiteBorda, RoundedCornerShape(8.dp))
             .onFocusChanged { focado = it.isFocused }
-            .efeitoFocoUniversal(onClick = on)
+            .efeitoFocoUniversal(onClick = on, forma = RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {

@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -395,8 +397,9 @@ fun TelaHome(
                     }
                     // Auto-scroll 6s (pausa durante o arrasto) — sempre pra FRENTE;
                     // no fim de 50 ciclos recentra invisível (conteúdo idêntico módulo n).
-                    // T432 — na TVBox o slide gira MAIS devagar e SEM tween
-                    // (scrollToPage): menos frames animados no GPU fraco da caixa.
+                    // T439 — na TVBox volta a ser ANIMAÇÃO (tween 900 ms): o
+                    // scrollToPage do T432 cortava o giro num pulo seco e o Rodrigo
+                    // pediu "animação fluida".
                     val confHero = LocalConfiguration.current
                     val ehTvHero = remember(confHero) { confHero.smallestScreenWidthDp >= 600 ||
                         (confHero.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION }
@@ -406,10 +409,11 @@ fun TelaHome(
                             if (nHero > 1 && pagerState.currentPageOffsetFraction == 0f) {
                                 if (pagerState.currentPage >= (meioHero + 50) * nHero) {
                                     pagerState.scrollToPage(meioHero * nHero)
-                                } else if (ehTvHero) {
-                                    pagerState.scrollToPage(pagerState.currentPage + 1)
                                 } else {
-                                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                                    pagerState.animateScrollToPage(
+                                        pagerState.currentPage + 1,
+                                        animationSpec = tween(durationMillis = 900, easing = LinearOutSlowInEasing)
+                                    )
                                 }
                             }
                         }
