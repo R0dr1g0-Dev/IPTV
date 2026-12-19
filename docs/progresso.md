@@ -1,3 +1,12 @@
+## T436 (19/12) — Romi Play na TV Silva (wgt) + TizenBrew
+> - [x] Wgt assinado instalado na Samsung (192.168.1.3, Tizen 10 / UN55U8600FGXZD): pipeline = **Apps2Samsung CLI** (`_tmp/_a2s/apps2samsung-cli.exe install _tmp/_romi.wgt --tv <ip> --local-ip <ip>`), que cria certificado público + profile sozinho (login Samsung account no browser) e re-assina o pacote.
+> - [x] Causa do `install failed[118, -4] "Load archive info fail"`: **id do pacote empoeirado na TV** (várias tentativas com `Meuappiptv`). Trocando o id (`RomiplayT1` → a2s remanejou p/ `hnNbXF1Hky`) instalou 100%. Lição: id travado na TV = trocar o id (mesmo truque do config.xml do TizenBrew).
+> - [x] sdb 2.3.2 puro não registra o wgt nesse firmware; o cliente node do repo SushyDev/tizen-homebrew (`_tmp/thb/…`) empurra mas o `vd_appinstall` só responde via a2s.
+> - [x] **TizenBrew instalado** na TV (GJBBYNLkgP) — instala pacotes pelo celular/PC daqui pra frente.
+> - [x] `webapp/tizen/config.xml`: id `RomiplayT1.RomiplayT1` (a2s remaneja por TV), privileges internet/tv.inputdevice/application.launch/unlimitedstorage, features screen.size.all/web.service, `access origin="*"`.
+> - [x] App lanitado na TV via `apps2samsung-cli launch hnNbXF1Hky.hnNbXF1Hky`.
+> - Falta (Rodrigo): confirmar na tela o que o Romi Play mostra (splash/login/home) e testar D-pad/BACK no wgt (C4-c do T435).
+
 ## T434 (18/12) — BACK, UP→menu e controle no app
 > - [x] E1 teclado lateral: `readOnly` na TV (sem IME nativo) + borda âmbar no foco da tecla — `17722ff`.
 > - [x] E3 BACK do controle fecha Configurações — `17722ff`.
