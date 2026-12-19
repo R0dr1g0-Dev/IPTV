@@ -4,6 +4,8 @@
 > - [x] Splash “mais lenta” = espera vídeo + dado pronto (pedido Rodrigo).
 > - [x] Tira warm: splash t03–t08, home com banner no corte t10 (`warmB_t10`). Push 185 com foto; commits+push ok.
 > - [ ] Rodrigo valida o boot novo na box (1ª = frio grava; 2ª = quente instantâneo).
+> - [x] **T440e (noite)**: índice M3U também cacheado (boot quente sem rede antes do corte); corte com **cross-fade 450 ms** (sumiu o frame preto); **sem loop** do vídeo (pedido dele — o reinício também quebrava a experiência), grace de 1,6 s após o vídeo acabar; pre-aquece hero **sem delay de 350 ms** (banner primeiro no desenho). Rodrigo vai mandar vídeo de 15 s: trocar `res/raw/splash_video_h.mp4` quando chegar.
+> - [ ] Vídeo novo de 15 s do Rodrigo (watcher TG).
 
 ## T439 (19/12) — feedback do TG: banner fluido + bordas de foco
 > - [x] **Banner**: na TVBox o giro era `scrollToPage` (pulo seco, decisão T432 de poupar GPU); voltou a `animateScrollToPage` com tween 900 ms (LinearOutSlowInEasing) — pedido "animação fluida".
