@@ -1,3 +1,10 @@
+## T440 (19/12) — boot rápido + cache persistente + banner antes do corte
+> - [x] `data/HomeCache.kt`: JSON em filesDir (populares/series/lancamentos/pessoas) com TTL 12 h; splash branch carrega do cache e **pula a cadeia TMDB** quando fresco; grava no fim da cadeia e no refill pós-VOD.
+> - [x] Corte splash→home espera o banner (`waitHero` cap 5 s; cache = na hora) — acabou a home sem banner na frente do conteúdo.
+> - [x] Splash “mais lenta” = espera vídeo + dado pronto (pedido Rodrigo).
+> - [x] Tira warm: splash t03–t08, home com banner no corte t10 (`warmB_t10`). Push 185 com foto; commits+push ok.
+> - [ ] Rodrigo valida o boot novo na box (1ª = frio grava; 2ª = quente instantâneo).
+
 ## T439 (19/12) — feedback do TG: banner fluido + bordas de foco
 > - [x] **Banner**: na TVBox o giro era `scrollToPage` (pulo seco, decisão T432 de poupar GPU); voltou a `animateScrollToPage` com tween 900 ms (LinearOutSlowInEasing) — pedido "animação fluida".
 > - [x] **Menu**: `efeitoFocoUniversal` ganhou parâmetro `forma` (Shape) — o anel de foco agora contorna a forma real do elemento (pill 50dp no chip, 8dp na tecla) em vez de retângulo 10dp por dentro; borda do chip inativo virou `White 28%` (NoiteBorda sumia no painel do Rodrigo).
