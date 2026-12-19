@@ -1,20 +1,43 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Documento de login/consulta (usuarios/{email}): qualquer usuário
-    // autenticado lê; o admin (vendedor, admin.html) escreve.
-    // Sem auth: negado — é por isso que o login precisa passar pelo Auth.
+
+    // Login/consulta: o doc do painel (usuarios/{email}) só com auth.
+    // ATENÇÃO: os matches do Firestore são OR — um wildcard aberto
+    // (/{document=**}) reabria o usuarios por cima desta regra. Por isso
+    // cada coleção aberta é listada NOME A NOME abaixo.
     match /usuarios/{email} {
       allow read:  if request.auth != null;
       allow write: if request.auth != null;
     }
 
-    // sessoes/{id} (QR login + controle celular<->TV), user_prefs,
-    // user_favoritos, user_historico, dramas_proprios, dramas_catalog…:
-    // abertos por enquanto (webapp sem login em alguns lares + pareamento
-    // por código antes do auth). Apertar depois que tudo migrar p/ auth.
-    match /{document=**} {
+    // Sessões (QR login + pareamento controle celular↔TV): abertas —
+    // o pareamento por código cria a sessão antes de qualquer auth.
+    match /sessoes/{doc} {
       allow read, write: if true;
+    }
+
+    // Preferência/favoritos/histórico por e-mail: abertas por enquanto
+    // (fluxo "Continuar sem conta" ainda escreve sem auth).
+    match /user_prefs/{doc} {
+      allow read, write: if true;
+    }
+    match /user_favoritos/{doc} {
+      allow read, write: if true;
+    }
+    match /user_historico/{doc} {
+      allow read, write: if true;
+    }
+
+    // Catálogo de dramas: leitura aberta (webapp em lares sem login);
+    // escrita = admin logado.
+    match /dramas_catalog/{doc} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+    match /dramas_proprios/{doc} {
+      allow read: if true;
+      allow write: if request.auth != null;
     }
   }
 }
