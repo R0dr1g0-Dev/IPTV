@@ -1,3 +1,12 @@
+## T434 (18/12) — BACK, UP→menu e controle no app
+> - [x] E1 teclado lateral: `readOnly` na TV (sem IME nativo) + borda âmbar no foco da tecla — `17722ff`.
+> - [x] E3 BACK do controle fecha Configurações — `17722ff`.
+> - [x] E2 UP do controle lá de baixo volta o foco ao menu do topo (`MenuTopoNav` singleton + `onPreviewKeyEvent` na home); banner para de "roubar" o UP.
+> - [x] E5 cascata do BACK: aba ≠ Início → Início; player → volta sem diálogo; "deseja sair?" só na home.
+> - [x] E4 **Controle TVBox** no app do celular (`TelaControleCelular.kt`): parear por código de 6 dígitos estilo AnyDesk (TV mostra em Configurações; ex. 625605), D-pad + VOLTAR/PLAY/HOME via `controle`/`controleTs` na mesma sessão Firestore, e busca "Enviar pra TV" que abre o título na TVBox (`abrir`/`abrirTs`). Entrada: Perfil → "Controle TVBox". Convive com o pad do site (mesmo doc).
+> - Falta: instalar o APK no celular do Rodrigo e testar pareamento (sem adb no celular).
+> - Detalhes: `docs/plano_t434_status.md`.
+
 ## T433 (18/12) — rodada TV/Site do Rodrigo
 > - [x] P0 banner site: pointer-events (só o slide .on clica) — deploy ?v=t433.
 > - [x] P1 MenuTopoTV no lugar do NavigationRail (Início/TV/Filmes/Séries/Dramas/Jogos[/Kids] + Buscar + config); celular mantém nav de baixo.
