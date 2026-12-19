@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import com.romeu.meuappiptv.efeitoFocoUniversal
 import com.romeu.meuappiptv.R
 import com.romeu.meuappiptv.ui.theme.AmbarGradiente
+import com.romeu.meuappiptv.ui.theme.AmbarClaro
 import com.romeu.meuappiptv.ui.theme.AmbarPrimario
 import com.romeu.meuappiptv.ui.theme.NoiteSuperficie
 import com.romeu.meuappiptv.ui.theme.NoiteFundo
@@ -818,6 +819,10 @@ fun MenuTopoTV(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val frPrimeiro = remember { FocusRequester() }
+        // T439 — o estado de foco mora no MENU (Row), não no chip: se o chip
+        // recomposa (troca de aba, recompor do pager), o remember interno do
+        // efeito zerava e o anel sumia "por um momento" com o foco ainda em cima.
+        var chipFocado by remember { mutableStateOf(-1) }
         DisposableEffect(Unit) {
             MenuTopoNav.focar = { runCatching { frPrimeiro.requestFocus() } }
             onDispose { MenuTopoNav.focar = null }
@@ -833,9 +838,9 @@ fun MenuTopoTV(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
-                    .border(2.dp, if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
+                    .border(2.dp, if (ativo) AmbarPrimario else if (chipFocado == idx) AmbarClaro else Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
                     .then(if (idx == 0) Modifier.focusRequester(frPrimeiro) else Modifier)
-                    .onFocusChanged { MenuTopoNav.noMenu = it.isFocused }
+                    .onFocusChanged { MenuTopoNav.noMenu = it.isFocused; if (it.isFocused) chipFocado = idx else if (chipFocado == idx) chipFocado = -1 }
                     .efeitoFocoUniversal(onClick = { aoMudar(item.aba, item.sub) }, forma = RoundedCornerShape(50))
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
