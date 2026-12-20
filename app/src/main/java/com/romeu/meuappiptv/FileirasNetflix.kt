@@ -72,7 +72,7 @@ fun heroSlideDe(json: JSONObject, engine: IPTVEngine, isSerie: Boolean): HeroSli
         posterUrl = poster,
         meta = heroMeta(json.optString(if (isSerie) "first_air_date" else "release_date"), json.optDouble("vote_average", 0.0)),
         badge = "",
-        item = engine.obterItemPorLogo(json.optString("poster_path"))
+        item = engine.obterOuTmdb(json.optString("poster_path"), json, isSerie)
     )
 }
 
@@ -166,7 +166,7 @@ fun FileirasNetflix(
                                             if (li + 1 < linhasGrade.size) down = reqGrade[li + 1][ci]
                                         }
                                         .onFocusChanged { if (it.isFocused) linhaFocada = li }
-                                        .efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) } })
+                                        .efeitoFocoUniversal(onClick = { engine.obterOuTmdb(j.optString("poster_path"), j, isSerie)?.let { onCliqueItem(it) } })
                                 ) {
                                     AsyncImage(
                                         model = "https://image.tmdb.org/t/p/w342/${j.optString("poster_path")}",
@@ -193,7 +193,7 @@ fun FileirasNetflix(
                             items(top10.take(10).size) { i ->
                                 val j = top10[i]
                                 CardTop10(i + 1, heroSlideDe(j, engine, isSerie), onClique = {
-                                    engine.obterItemPorLogo(j.optString("poster_path"))?.let { onCliqueItem(it) }
+                                    engine.obterOuTmdb(j.optString("poster_path"), j, isSerie)?.let { onCliqueItem(it) }
                                 })
                             }
                         }

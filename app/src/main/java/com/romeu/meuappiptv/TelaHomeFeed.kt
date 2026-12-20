@@ -160,7 +160,7 @@ fun TelaHome(
                     val hImg = "https://image.tmdb.org/t/p/original/${heroJ.optString("backdrop_path")}".ifEmpty { "https://image.tmdb.org/t/p/w780/${heroJ.optString("poster_path")}" }
                     val hResumo = heroJ.optString("overview")
                     val hBadge = if (populares.isNotEmpty()) "FILME" else "SÉRIE"
-                    val hItem = engine.obterItemPorLogo(heroJ.optString("poster_path"))
+                    val hItem = engine.obterOuTmdb(heroJ.optString("poster_path"), heroJ, populares.isEmpty())
 
                     Box(
                         modifier = Modifier
@@ -313,7 +313,7 @@ fun TelaHome(
                 posterUrl = "https://image.tmdb.org/t/p/w500/${j.optString("poster_path")}",
                 meta = heroMeta(j.optString("release_date"), j.optDouble("vote_average", 0.0)),
                 badge = "FILME",
-                item = engine.obterItemPorLogo(j.optString("poster_path"))
+                item = engine.obterOuTmdb(j.optString("poster_path"), j)
             ) }
         }
         val slidesSeries: List<HeroSlide> = remember(popularesSeries) {
@@ -325,7 +325,7 @@ fun TelaHome(
                 posterUrl = "https://image.tmdb.org/t/p/w500/${j.optString("poster_path")}",
                 meta = heroMeta(j.optString("first_air_date"), j.optDouble("vote_average", 0.0)),
                 badge = "SÉRIE",
-                item = engine.obterItemPorLogo(j.optString("poster_path"))
+                item = engine.obterOuTmdb(j.optString("poster_path"), j, true)
             ) }
         }
         val slidesDramas: List<HeroSlide> = remember(dramas) {
@@ -658,18 +658,8 @@ fun TelaHome(
                 }
             }
 
-            item {
-                if (pessoas.isNotEmpty()) {
-                    SecaoHeader("Pessoas populares")
-                    LinhaHome(3, pessoas.size, 5) {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        itemsIndexed(pessoas) { idx, pessoa ->
-                            CardPessoa(pessoa, onCliquePessoa = onPessoaClique, foco = Modifier.focoHome(3, idx))
-                        }
-                    }
-                    }
-                }
-            }
+            // T445 — "Pessoas populares" SAIU da home (pedido Rodrigo 20/12).
+            // CardPessoa/pessoasHome seguem no código sem uso na UI.
 
             item {
                 if (popularesSeries.isNotEmpty()) {
@@ -974,7 +964,7 @@ fun CardDrama(d: MidiaItem, onClique: (MidiaItem) -> Unit, foco: Modifier = Modi
 fun CardRecomendacao(item: JSONObject, engine: IPTVEngine, ehTelevisao: Boolean, onCliqueItem: (MidiaItem) -> Unit, isSerie: Boolean = false, foco: Modifier = Modifier) {
     val titleKey = if (isSerie) "name" else "title"
     val nota = item.optDouble("vote_average", 0.0)
-    Column(modifier = Modifier.width(120.dp).then(foco).efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(item.optString("poster_path"))?.let { onCliqueItem(it) } })) {
+    Column(modifier = Modifier.width(120.dp).then(foco).efeitoFocoUniversal(onClick = { engine.obterOuTmdb(item.optString("poster_path"), item, isSerie)?.let { onCliqueItem(it) } })) {
         Box(Modifier.height(180.dp)) {
             AsyncImage(model = "https://image.tmdb.org/t/p/w500/${item.optString("poster_path")}", contentDescription = null, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
             Box(modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(AmbarPrimario, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp)) {

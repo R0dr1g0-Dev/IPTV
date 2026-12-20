@@ -99,7 +99,7 @@ object RateLimiter {
     const val PREF_EXTRA1_USED = "APISHORT_EXTRA1_USED"
     const val PREF_EXTRA2_USED = "APISHORT_EXTRA2_USED"
     const val PREF_EXTRA3_USED = "APISHORT_EXTRA3_USED"
-    const val KEY_PRIMARY = "vbs_587476f25323aeb29c805980958fbc4229c3db8e410b6003"
+    const val KEY_PRIMARY = "vbs_50583d32ee84ab14945f89f09a44bba93cb3dd0ca372032e" // T445 — semente do anel; fonte da verdade = Firestore app_config/apishort
     const val KEY_SECONDARY = "vbs_0af4b107816c9115d6635fc59758a38fc25a3b3f8532d109"
     const val KEY_TERTIARY = "vbs_64e2c748a7ada470f013c46f73973e7e80c143722a39b812"
     // T13 (05/12) — Rodrigo mandou +2 chaves de fallback para os Dramas
@@ -689,6 +689,8 @@ object ApishortApi {
         Log.i(TAG, "syncCatalogo: iniciando (${PLATAFORMAS.size} plataformas)...")
         // 08/12 — antes de gastar requisições: adota chave renovada em outro aparelho
         adotarChaveRemota(prefs)
+        // T445 — e publica o anel local se o doc estiver vazio (fonte única na nuvem)
+        publicarChaveRemota(prefs)
         val startMs = System.currentTimeMillis()
 
         val allItens = mutableListOf<DramaItem>()
@@ -933,6 +935,22 @@ object ApishortApi {
             if (remota.isNotBlank() && remota != RateLimiter.chaves(prefs).firstOrNull()) {
                 RateLimiter.aplicarChave(prefs, remota)
                 Log.i(TAG, "Chave APIShort adotada do Firestore (outra aparelho renovou)")
+                true
+            } else false
+        }.getOrDefault(false)
+    }
+
+    /** T445 — publica o anel local no Firestore quando o doc está vazio (a regra
+     *  nega escrita anônima: quem escreve é o app logado). Assim a chave nova do
+     *  Rodrigo chega aos aparelhos sem recompilar nada. */
+    suspend fun publicarChaveRemota(prefs: SharedPreferences): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val ref = FirebaseFirestore.getInstance().document(DOC_CHAVE)
+            val atual = ref.get().await().getString("chave").orEmpty()
+            val local = RateLimiter.chaves(prefs).firstOrNull().orEmpty()
+            if (atual.isBlank() && local.isNotBlank()) {
+                ref.set(mapOf("chave" to local)).await()
+                Log.i(TAG, "Chave APIShort publicada no Firestore")
                 true
             } else false
         }.getOrDefault(false)

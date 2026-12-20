@@ -127,46 +127,45 @@ fun CardRender(item: MidiaItem, isFavorito: Boolean, onClick: () -> Unit, onLong
     // T19 — canais com FUNDO BRANCO no card (pedido Rodrigo na TVBox): padrão TiviMate,
     // o logo (Fit, já com padding abaixo) fica nítido sobre o branco.
     val ehCanalSemPasta = item.tipo == "CANAIS" && !item.isPasta
-    Box(modifier = Modifier
-        .size(largura, altura)
-        .clip(shapeCard)
-        .efeitoFocoUniversal(onClick = onClick, onLongClick = onLongClick)
-        .background(if (ehCanalSemPasta) Color.White else NoiteSuperficie), 
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        if (logoFinal.isNotEmpty()) { AsyncImage(model = logoFinal, contentDescription = null, modifier = Modifier.fillMaxSize().padding(if (item.tipo == "CANAIS" && !item.isPasta) 10.dp else 0.dp), contentScale = if (item.tipo == "CANAIS" && !item.isPasta) ContentScale.Fit else ContentScale.Crop) }
-        // T19 — canal sem logo no card branco: mostra o NÚMERO (legível em cinza-escuro)
-        if (ehCanalSemPasta && logoFinal.isEmpty()) {
-            Text(
-                item.numeroCanal?.toString().orEmpty(),
-                color = NoiteSuperficieAlt,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Center)
-            )
+    if (item.isPasta) {
+        // pasta = logo horizontal (inalterado)
+        Box(modifier = Modifier
+            .size(largura, altura)
+            .clip(shapeCard)
+            .efeitoFocoUniversal(onClick = onClick, onLongClick = onLongClick)
+            .background(NoiteSuperficie),
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            if (logoFinal.isNotEmpty()) { AsyncImage(model = logoFinal, contentDescription = null, modifier = Modifier.fillMaxSize().clip(shapeCard), contentScale = ContentScale.Crop) }
+            Box(modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 6.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
+                Text(item.nome, color = TextoPrincipal, fontSize = if (isTv) 11.sp else 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            }
+            if (isFavorito) Text("⭐", modifier = Modifier.align(Alignment.TopEnd).padding(4.dp), fontSize = 12.sp)
         }
-        
-        if (item.progresso > 0 && !item.isPasta) {
-            LinearProgressIndicator(
-                progress = { item.progresso },
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp),
-                color = AmbarPrimario,
-                trackColor = Color.DarkGray.copy(alpha = 0.7f)
-            )
+    } else {
+        // T445 — pôster 2:3 na largura da célula (antes 140dp fixo estourava a
+        // célula da grade e "esticava") + título ABAIXO, igual ao card de referência do Rodrigo.
+        Column {
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f)
+                .clip(shapeCard)
+                .efeitoFocoUniversal(onClick = onClick, onLongClick = onLongClick)
+                .background(if (ehCanalSemPasta) Color.White else NoiteSuperficie),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                if (logoFinal.isNotEmpty()) { AsyncImage(model = logoFinal, contentDescription = null, modifier = Modifier.fillMaxSize().padding(if (ehCanalSemPasta) 10.dp else 0.dp), contentScale = if (ehCanalSemPasta) ContentScale.Fit else ContentScale.Crop) }
+                if (ehCanalSemPasta && logoFinal.isEmpty()) {
+                    Text(item.numeroCanal?.toString().orEmpty(), color = NoiteSuperficieAlt, fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+                }
+                if (item.progresso > 0) {
+                    LinearProgressIndicator(progress = { item.progresso }, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(4.dp), color = AmbarPrimario, trackColor = Color.DarkGray.copy(alpha = 0.7f))
+                }
+                if (isFavorito) Text("⭐", modifier = Modifier.align(Alignment.TopEnd).padding(4.dp), fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(item.nome, color = TextoPrincipal, fontSize = if (isTv) 11.sp else 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
         }
-
-        Box(modifier = Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 6.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
-            Text(
-                text = item.nome, 
-                color = TextoPrincipal, 
-                fontSize = if(isTv) 11.sp else 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-        }
-        if (isFavorito) Text("⭐", modifier = Modifier.align(Alignment.TopEnd).padding(4.dp), fontSize = 12.sp)
     }
 }
 

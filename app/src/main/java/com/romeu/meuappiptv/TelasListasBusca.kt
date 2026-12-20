@@ -52,6 +52,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -864,55 +868,100 @@ fun CaixaDeBusca(
 }
 
 // ---------------------------------------------------------------- TecladoOnScreenTv
-/** T433 P2 — mini teclado QWERTY na tela (ref viral do Rodrigo) para a
- * TVBox: teclas navegáveis pelo D-pad (foco âmbar), complementam o IME
- * do sistema na gaveta de busca. marcadores: ⌫ apaga, LIMPAR limpa, OK fecha. */
+/** T445 — teclado no layout da foto do Rodrigo (20/12): fila de ações
+ * (123 / lixeira /  / Buscar) + grade ALFABÉTICA de 7 teclas por linha
+ * (A-G / H-N / O-U / V-Z+espaço); tecla focada = PREENCHIMENTO âmbar.
+ * marcadores: ⌫ apaga, LIMPAR limpa, OK (Buscar) fecha. */
 @Composable
 fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
-    val linhas = listOf(
-        listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
-        listOf("a", "s", "d", "f", "g", "h", "j", "k", "l", "-"),
-        listOf("z", "x", "c", "v", "b", "n", "m", "1", "2", "3"),
-        listOf("4", "5", "6", "7", "8", "9", "0", " ", "⌫")
+    var modoNumeros by remember { mutableStateOf(false) }
+    // (linha, coluna) → FocusRequester; posição atual para UP/DOWN por linha.
+    val matriz = remember { mutableMapOf<Pair<Int, Int>, FocusRequester>() }
+    var posicao by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    val req: (Int, Int) -> FocusRequester = { r, c -> matriz.getOrPut(r to c) { FocusRequester() } }
+    val letras = listOf(
+        listOf("a", "b", "c", "d", "e", "f", "g"),
+        listOf("h", "i", "j", "k", "l", "m", "n"),
+        listOf("o", "p", "q", "r", "s", "t", "u"),
+        listOf("v", "w", "x", "y", "z", " ")
     )
-    Column(Modifier.fillMaxWidth()) {
-        // T438 B3 — botões de ação EM CIMA (LIMPAR/OK), letras abaixo.
+    val numeros = listOf(
+        listOf("1", "2", "3", "4", "5", "6", "7"),
+        listOf("8", "9", "0", "-", "_", ".", " ")
+    )
+    val linhas = if (modoNumeros) numeros else letras
+    Column(
+        Modifier.fillMaxWidth().onPreviewKeyEvent { ev ->
+            val p = posicao ?: return@onPreviewKeyEvent false
+            if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (ev.key) {
+                // T445 — UP/DOWN entre LINHAS do teclado; só a 1ª linha deixa
+                // o UP subir pro menu superior (bug do salto pro menu).
+                Key.DirectionUp ->
+                    if (p.first > 0) { runCatching { req(p.first - 1, p.second).requestFocus() }; true } else false
+                Key.DirectionDown ->
+                    if (p.first < linhas.size - 1) { runCatching { req(p.first + 1, p.second).requestFocus() }; true } else false
+                else -> false
+            }
+        }
+    ) {
+        // fila de ações (foto): 123 alterna números, lixeira limpa, ⌫ apaga, Buscar fecha.
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            TeclaTv("LIMPAR", Modifier.weight(1f)) { onTecla("LIMPAR") }
-            TeclaTv("OK", Modifier.weight(1f)) { onTecla("OK") }
+            TeclaTv(if (modoNumeros) "ABC" else "123", Modifier.weight(1f), on = { modoNumeros = !modoNumeros })
+            TeclaTv("🗑", Modifier.weight(1f), on = { onTecla("LIMPAR") })
+            TeclaTv("⌫", Modifier.weight(1f), on = { onTecla("⌫") })
+            TeclaTv("BUSCAR", Modifier.weight(1.4f), on = { onTecla("OK") })
         }
-        linhas.forEach { linha ->
+        linhas.forEachIndexed { r, linha ->
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                linha.forEach { k -> TeclaTv(k, Modifier.weight(1f)) { onTecla(k) } }
+                linha.forEachIndexed { c, k ->
+                    TeclaTv(
+                        rotulo = if (k == " ") "␣" else k.uppercase(),
+                        modifier = Modifier.weight(1f),
+                        fr = req(r, c),
+                        aoFocar = { posicao = r to c },
+                        on = { onTecla(k) }
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TeclaTv(rotulo: String, modifier: Modifier = Modifier, on: () -> Unit) {
-    // T434 — tecla focada MANTÉM a borda (vira âmbar): antes o foco comia a
-    // borda e a tecla "sumia" no painel escuro.
+private fun TeclaTv(
+    rotulo: String,
+    modifier: Modifier = Modifier,
+    fr: FocusRequester? = null,
+    aoFocar: (() -> Unit)? = null,
+    on: () -> Unit
+) {
+    // T445 — a borda virou o ÚLTIMO modifier (desenha sempre, por cima de tudo):
+    // o bug "Q perde a borda ao focar e perder em seguida" vinha da borda de
+    // foco sendo desenhada EMBAIXO da camada do efeitoFocoUniversal. Tecla
+    // focada = PREENCHIMENTO âmbar (layout da foto do Rodrigo).
     var focado by remember { mutableStateOf(false) }
+    val forma = RoundedCornerShape(8.dp)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(NoiteSuperficieAlt)
-            .border(1.dp, if (focado) AmbarPrimario else NoiteBorda, RoundedCornerShape(8.dp))
-            .onFocusChanged { focado = it.isFocused }
-            .efeitoFocoUniversal(onClick = on, forma = RoundedCornerShape(8.dp))
+            .clip(forma)
+            .background(if (focado) AmbarPrimario else NoiteSuperficieAlt)
+            .then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
+            .onFocusChanged { focado = it.isFocused; if (it.isFocused) aoFocar?.invoke() }
+            .efeitoFocoUniversal(onClick = on, forma = forma, corFoco = AmbarPrimario)
+            .border(1.dp, if (focado) AmbarPrimario else NoiteBorda, forma)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             rotulo,
-            color = TextoPrincipal,
+            color = if (focado) TextoSobreAmbar else TextoPrincipal,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.widthIn(min = 18.dp),

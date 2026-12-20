@@ -1002,6 +1002,29 @@ class IPTVEngine {
         return mapaLogoParaItem[idImg]?.firstOrNull()
     }
 
+    /** T445 — row do TMDB que NÃO está no catálogo M3U (mapaLogoParaItem miss):
+     *  monta um MidiaItem do JSON pra o clique não virar no-op silencioso
+     *  ("pesquisei guerra e cliquei, nenhum abriu", Rodrigo 20/12). */
+    fun itemTmdb(o: JSONObject, serie: Boolean = false): MidiaItem? {
+        val id = o.optInt("id", 0)
+        if (id <= 0) return null
+        val nome = o.optString(if (serie) "name" else "title")
+        if (nome.isBlank()) return null
+        val poster = o.optString("poster_path")
+        return MidiaItem(
+            id = "tmdb_$id",
+            nome = nome,
+            streamUrl = "",
+            logoUrl = if (poster.isNotEmpty()) "https://image.tmdb.org/t/p/w500/$poster" else "",
+            tipo = if (serie) "SERIES" else "FILMES",
+            categoria = ""
+        )
+    }
+
+    /** Catálogo primeiro; JSON do TMDB depois. */
+    fun obterOuTmdb(posterPath: String?, o: JSONObject?, serie: Boolean = false): MidiaItem? =
+        obterItemPorLogo(posterPath) ?: o?.let { itemTmdb(it, serie) }
+
     // --- NOVAS FUNCIONALIDADES (REQUISITOS ESTILO STREAMING) ---
 
     suspend fun buscarGenerosTMDB(db: com.romeu.meuappiptv.data.AppDatabase, tipo: String): Map<Int, String> = withContext(Dispatchers.IO) {

@@ -391,7 +391,7 @@ class AdrianRepository(
         val tituloOriginal = normalizarParaBusca(r.optString("tituloOriginal", r.optString("original_title", "")))
 
         // 1. Tenta por Logo (Mais preciso — hash exato do TMDB)
-        val itemPorLogo = engine.obterItemPorLogo(r.optString("poster_path", r.optString("imagem", r.optString("capa", r.optString("link_banner_tmdb", "")))))
+        val itemPorLogo = engine.obterOuTmdb(r.optString("poster_path", r.optString("imagem", r.optString("capa", r.optString("link_banner_tmdb", "")))), r, r.optString("media_type") == "tv")
         if (itemPorLogo != null) return itemPorLogo
 
         atualizarCatalogoParaBusca()

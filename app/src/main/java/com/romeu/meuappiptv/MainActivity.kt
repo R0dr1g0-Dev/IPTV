@@ -220,6 +220,10 @@ data class UpdateInfo(val versionCode: Int, val versionName: String, val apkUrl:
 
 
 
+/** T445 — instante do onCreate em elapsedRealtime: o splash só corta com a
+ *  animação rodando pelo menos 4 s ("animação aparece e já some", Rodrigo). */
+private var T0_APP_MS = 0L
+
 class MainActivity : FragmentActivity() {
     private val engine = IPTVEngine()
     private var numeroCanalDigitado = mutableStateOf("")
@@ -236,6 +240,7 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         android.util.Log.i("BOOT", "t0_create " + android.os.SystemClock.elapsedRealtime())
+        T0_APP_MS = android.os.SystemClock.elapsedRealtime()
         com.romeu.meuappiptv.data.AppHttp.init(this) // B1 — cache de disco do OkHttpClient único
         
         // Ativar aceleração de ‘hardware’ (Correção ‘Trailer’/Vídeo Preto)
@@ -1286,7 +1291,12 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                     var graceFim = -1L
                     while (true) {
                         val homePronta = popularesHome.isNotEmpty() || popularesSeriesHome.isNotEmpty()
-                        if (homePronta) break
+                        // T445 — mín. 4 s de splash: a animação roda antes do corte.
+                        if (homePronta && android.os.SystemClock.elapsedRealtime() - T0_APP_MS >= 4000) break
+                        if (homePronta && android.os.SystemClock.elapsedRealtime() - T0_APP_MS < 4000) {
+                            delay(100)
+                            continue
+                        }
                         val agora = android.os.SystemClock.elapsedRealtime()
                         if (graceFim < 0 && videoTerminou) graceFim = agora + 1600
                         if (graceFim >= 0 && agora >= graceFim) break   // vídeo fim + 1,6 s
@@ -2019,7 +2029,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
             }
             "actor_details" -> if (atorSelecionado != null) {
                 TelaDeAtor(atorSelecionado!!, engine, db, onFilmeClick = { filme ->
-                    engine.obterItemPorLogo(filme.optString("poster_path"))?.let {
+                    engine.obterOuTmdb(filme.optString("poster_path"), filme)?.let {
                         midiaSelecionada = it
                         telaEstado = "detalhes"
                     }

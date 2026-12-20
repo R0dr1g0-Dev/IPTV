@@ -451,7 +451,7 @@ fun TelaDeDetalhesMidia(
                                     modifier = Modifier
                                         .width(110.dp)
                                         .efeitoFocoUniversal(onClick = {
-                                            engine.obterItemPorLogo(sim.optString("poster_path"))?.let { onTrocarItem(it) }
+                                            engine.obterOuTmdb(sim.optString("poster_path"), sim, sim.optString("media_type") == "tv")?.let { onTrocarItem(it) }
                                         })
                                 ) {
                                     AsyncImage(
@@ -988,7 +988,7 @@ fun TelaDeDetalhesMidiaMobile(
                         LazyRow(state = similaresState, modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(similares) { sim ->
                                 val titleSim = sim.optString("title", sim.optString("name", "Sem título"))
-                                Column(modifier = Modifier.width(104.dp).efeitoFocoUniversal(onClick = { engine.obterItemPorLogo(sim.optString("poster_path"))?.let { onTrocarItem(it) } })) {
+                                Column(modifier = Modifier.width(104.dp).efeitoFocoUniversal(onClick = { engine.obterOuTmdb(sim.optString("poster_path"), sim, sim.optString("media_type") == "tv")?.let { onTrocarItem(it) } })) {
                                     Box {
                                         AsyncImage(model = "https://image.tmdb.org/t/p/w500/${sim.optString("poster_path")}", contentDescription = null, modifier = Modifier.height(154.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                                         Text(text = kotlin.math.round(sim.optDouble("vote_average")).toInt().toString(), color = TextoPrincipal, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(5.dp).background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(5.dp)).padding(horizontal = 5.dp))
