@@ -46,6 +46,8 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import com.romeu.meuappiptv.ui.components.MenuTopoNav
 import androidx.compose.runtime.Composable
@@ -218,6 +220,9 @@ fun FileirasNetflix(
             item { Spacer(Modifier.height(48.dp)) }
         }
     }
+    // T447 — última tecla focada (UP do campo volta pra ela, não pro menu)
+    val ultimaTecla = remember { mutableStateOf<FocusRequester?>(null) }
+    val frPrimeira = remember { mutableStateOf<FocusRequester?>(null) } // T447 — DOWN do campo entra no teclado
     // T433 (Rodrigo): o layout DIVIDE a tela — 30% busca à esquerda (campo +
     // teclado QWERTY sempre visíveis) | 70% filmes à direita. Os dois
     // aparecem lado a lado, NADA sobreposto.
@@ -245,7 +250,16 @@ fun FileirasNetflix(
             OutlinedTextField(
                 value = buscaDigita,
                 onValueChange = { buscaDigita = it; if (!ehTelevisao) busca = it },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { ev ->
+                    if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (ev.key) {
+                        // T447 — UP do campo volta pra última tecla (não pula pro menu)
+                        Key.DirectionUp -> ultimaTecla.value?.let { runCatching { it.requestFocus() }; true } ?: false
+                        // T447 — DOWN do campo entra na 1ª tecla (fila de ações)
+                        Key.DirectionDown -> frPrimeira.value?.let { runCatching { it.requestFocus() }; true } ?: false
+                        else -> false
+                    }
+                },
                 singleLine = true,
                 // T434 — na TV o campo NÃO abre o teclado nativo: só recebe
                 // as teclas do teclado virtual (readOnly = sem IME).
@@ -271,7 +285,7 @@ fun FileirasNetflix(
                     "OK" -> busca = buscaDigita
                     else -> buscaDigita += t
                 }
-            })
+            }, onTeclaFocada = { ultimaTecla.value = it }, frPrimeira = frPrimeira)
             Spacer(Modifier.height(8.dp))
             Text("Digite para filtrar — vazio mostra tudo.", color = TextoSuave, fontSize = 10.sp)
         }

@@ -73,10 +73,9 @@ object FocoHome {
     fun remover(linha: Int) {
         compostas.remove(linha)
         tamMap.remove(linha)
-        if (ancoraLinha == linha) {
-            ancoraLinha = null
-            frAncora = null // a próxima fileira que compor assume a âncora
-        }
+        // T447 — NÃO zera a âncora quando a linha 0 sai de cena (scroll): o
+        // FocusRequester fica no mapa `reqs` e o vaiParaAncora scrolla de volta;
+        // zerar fazia o DOWN do banner pular direto pra fileira de baixo.
     }
 
     /** Salta verticalmente (dir -1/ +1) até a fileira vizinha: foco direto se
@@ -123,15 +122,15 @@ object FocoHome {
 
     /** A3 — DOWN no banner: foco na âncora (scrollando se a fileira está lazy). */
     fun vaiParaAncora(): Boolean {
-        val l = ancoraLinha ?: return false
+        val l = ancoraLinha ?: (compostas.keys.minOrNull() ?: reqs.keys.map { it.first }.minOrNull()) ?: return false
         val idx = idxDaLinha[l] ?: return false
         val st = listaState ?: return false
         val sc = escopo ?: return false
-        if (compostas[l] == true) { runCatching { frAncora?.requestFocus() }; return true }
+        if (compostas[l] == true) { runCatching { req(l, 0).requestFocus() }; return true }
         sc.launch {
             runCatching { st.scrollToItem(idx) }
             delay(200)
-            runCatching { frAncora?.requestFocus() }
+            runCatching { req(l, 0).requestFocus() }
         }
         return true
     }

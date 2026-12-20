@@ -846,6 +846,7 @@ fun MenuTopoTV(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
+                    .height(38.dp) // T447 — altura fixa igual em todos os chips (o selecionado renderizava menor)
                     .background(if (ativo) AmbarPrimario else Color.White.copy(alpha = 0.07f))
                     .border(2.dp, if (ativo) AmbarPrimario else if (chipFocado == idx) AmbarClaro else Color.White.copy(alpha = 0.28f), RoundedCornerShape(50))
                     .focusRequester(frs[idx])

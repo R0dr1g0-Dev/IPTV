@@ -778,6 +778,8 @@ fun CaixaDeBusca(
     // tudo): painel à esquerda, grade visível à direita, IME embaixo sem tampar nada.
     if (ehTvB4 && armado) {
         val focoDrawer = remember { FocusRequester() }
+        val ultimaTecla = remember { mutableStateOf<FocusRequester?>(null) } // T447 — UP do campo volta pra última tecla
+        val frPrimeira = remember { mutableStateOf<FocusRequester?>(null) } // T447 — DOWN do campo entra no teclado
         val fecharB4: () -> Unit = {
             armado = false
             onFocusChanged(false)
@@ -817,7 +819,17 @@ fun CaixaDeBusca(
                 OutlinedTextField(
                     value = textoBusca,
                     onValueChange = onTextoMudou,
-                    modifier = Modifier.fillMaxWidth().focusRequester(focoDrawer),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focoDrawer)
+                        .onPreviewKeyEvent { ev ->
+                            if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (ev.key) {
+                                // T447 — UP do campo volta pra última tecla (não pula pro menu)
+                                Key.DirectionUp -> ultimaTecla.value?.let { runCatching { it.requestFocus() }; true } ?: false
+                                // T447 — DOWN do campo entra na 1ª tecla (fila de ações)
+                                Key.DirectionDown -> frPrimeira.value?.let { runCatching { it.requestFocus() }; true } ?: false
+                                else -> false
+                            }
+                        },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { fecharB4() }),
                     trailingIcon = {
@@ -848,7 +860,7 @@ fun CaixaDeBusca(
                         "OK" -> fecharB4()
                         else -> onTextoMudou(textoBusca + t)
                     }
-                })
+                }, onTeclaFocada = { ultimaTecla.value = it }, frPrimeira = frPrimeira)
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "Digite 5+ letras para filtrar — vazio mostra tudo.",
@@ -873,12 +885,17 @@ fun CaixaDeBusca(
  * (A-G / H-N / O-U / V-Z+espaço); tecla focada = PREENCHIMENTO âmbar.
  * marcadores: ⌫ apaga, LIMPAR limpa, OK (Buscar) fecha. */
 @Composable
-fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
+fun TecladoOnScreenTv(onTecla: (String) -> Unit, onTeclaFocada: (FocusRequester) -> Unit = {}, frPrimeira: MutableState<FocusRequester?>? = null) {
     var modoNumeros by remember { mutableStateOf(false) }
     // (linha, coluna) → FocusRequester; posição atual para UP/DOWN por linha.
     val matriz = remember { mutableMapOf<Pair<Int, Int>, FocusRequester>() }
     var posicao by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val req: (Int, Int) -> FocusRequester = { r, c -> matriz.getOrPut(r to c) { FocusRequester() } }
+    // T447 — expõe a 1ª tecla (fila de ações) pro campo: DOWN do campo entra no teclado.
+    DisposableEffect(Unit) {
+        frPrimeira?.value = req(0, 0)
+        onDispose { if (frPrimeira?.value === req(0, 0)) frPrimeira?.value = null }
+    }
     val letras = listOf(
         listOf("a", "b", "c", "d", "e", "f", "g"),
         listOf("h", "i", "j", "k", "l", "m", "n"),
@@ -912,10 +929,10 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            TeclaTv(if (modoNumeros) "ABC" else "123", Modifier.weight(1f), fr = req(0, 0), aoFocar = { posicao = 0 to 0 }, on = { modoNumeros = !modoNumeros })
-            TeclaTv("🗑", Modifier.weight(1f), fr = req(0, 1), aoFocar = { posicao = 0 to 1 }, on = { onTecla("LIMPAR") })
-            TeclaTv("⌫", Modifier.weight(1f), fr = req(0, 2), aoFocar = { posicao = 0 to 2 }, on = { onTecla("⌫") })
-            TeclaTv("BUSCAR", Modifier.weight(1.4f), fr = req(0, 3), aoFocar = { posicao = 0 to 3 }, on = { onTecla("OK") })
+            TeclaTv(if (modoNumeros) "ABC" else "123", Modifier.weight(1f), fr = req(0, 0), aoFocar = { posicao = 0 to 0; onTeclaFocada(req(0, 0)) }, on = { modoNumeros = !modoNumeros })
+            TeclaTv("🗑", Modifier.weight(1f), fr = req(0, 1), aoFocar = { posicao = 0 to 1; onTeclaFocada(req(0, 1)) }, on = { onTecla("LIMPAR") })
+            TeclaTv("⌫", Modifier.weight(1f), fr = req(0, 2), aoFocar = { posicao = 0 to 2; onTeclaFocada(req(0, 2)) }, on = { onTecla("⌫") })
+            TeclaTv("BUSCAR", Modifier.weight(1.4f), fr = req(0, 3), aoFocar = { posicao = 0 to 3; onTeclaFocada(req(0, 3)) }, on = { onTecla("OK") })
         }
         linhas.forEachIndexed { r, linha ->
             Row(
@@ -927,7 +944,7 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
                         rotulo = if (k == " ") "␣" else k.uppercase(),
                         modifier = Modifier.weight(1f),
                         fr = req(r + 1, c),
-                        aoFocar = { posicao = (r + 1) to c },
+                        aoFocar = { posicao = (r + 1) to c; onTeclaFocada(req(r + 1, c)) },
                         on = { onTecla(k) }
                     )
                 }
@@ -956,7 +973,9 @@ private fun TeclaTv(
             .background(if (focado) AmbarPrimario else NoiteSuperficieAlt)
             .then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
             .onFocusChanged { focado = it.isFocused; if (it.isFocused) aoFocar?.invoke() }
-            .efeitoFocoUniversal(onClick = on, forma = forma, corFoco = AmbarPrimario)
+            // T447 — toque digita e SEGURA o foco na tecla (senão o foco voltava
+            // ao campo e o UP subia direto pro menu superior).
+            .efeitoFocoUniversal(onClick = { on(); fr?.requestFocus() }, forma = forma, corFoco = AmbarPrimario)
             .border(1.dp, if (focado) AmbarPrimario else NoiteBorda, forma)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
