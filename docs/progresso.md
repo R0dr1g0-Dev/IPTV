@@ -16,7 +16,7 @@
 
 > - [x] **T444 (push 199)**: faixa do cabeçalho home (barra ROMI + botões + cauda) removida nos dois layouts + contentPadding do feed 96→4 dp (banner colado no menu, topo inteiro); chave TMDB NOVA girada no painel via headless (login RomeuRdg, aba Chave Regenerada): `9a4ddadb9e1808771fdb23a3af6d5c14` em local.properties, boot sem TMDB_HTTP, dados frescos. Pendente: texto do item 4 ("SUBIDA DO APP") que chegou cortado.
 
-> - [ ] **T445 (plano escrito, push 201)**: correções de 20/12 do Rodrigo — `docs/plano_T445.md`: tirar Pessoas populares da Home; teclado no layout da foto (grade alfabética 7/linha + fila 123/lixeira/⌫/Buscar, foco âmbar preenchido); cards filmes|séries 2:3 sem esticar; bugs (clique não abre, borda da tecla some, UP no teclado); splash mín. 4 s. **Sem teste de TV hoje**; amanhã em lotes.
+> - [ ] **T445 (plano escrito, push 201+203)**: correções de 20/12 do Rodrigo — `docs/plano_T445.md`: tirar Pessoas populares da Home; teclado no layout da foto (grade alfabética 7/linha + fila 123/lixeira/⌫/Buscar, foco âmbar preenchido); cards filmes|séries 2:3 sem esticar; bugs (clique não abre, borda da tecla some, UP no teclado); splash mín. 4 s; **chave ApiShort no Firebase** (`app_config/apishort` já existe e é adotada no sync — publicar `vbs_50583d…`, constantes do código viram fallback). **Sem teste de TV hoje**; amanhã em lotes.
 
 ## T439 (19/12) — feedback do TG: banner fluido + bordas de foco
 > - [x] **Banner**: na TVBox o giro era `scrollToPage` (pulo seco, decisão T432 de poupar GPU); voltou a `animateScrollToPage` com tween 900 ms (LinearOutSlowInEasing) — pedido "animação fluida".
