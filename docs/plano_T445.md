@@ -33,5 +33,11 @@
 - "Boot muito rápido, a animação aparece e já some": o corte antecipado (dado pronto) corta a animação do splash.
 - Mudança em `MainActivity.kt` (loop de corte): `corte = max(dadoPronto, t0+4000 ms)` — o vídeo/logo roda pelo menos 4 s; grace 1,6 s e cap 15 s continuam valendo depois.
 
-## 8. Fechamento
+## 8. Chave ApiShort no Firebase (fonte única, sem recompilar)
+- Hoje: 9 constantes `vbs_…` fixas em `ApishortApi.kt:102-112` + doc Firestore `app_config/apishort` (campo `chave`) que o app ADOTA no sync (`adotarChaveRemota`, linha 691).
+- Amanhã: publicar a chave nova dele `vbs_50583d32ee84ab14945f89f09a44bba93cb3dd0ca372032e` no doc (REST PATCH se a regra deixar; senão o próprio app publica no próximo refresh/renovação do dashboard).
+- As constantes do código viram **fallback** de última hora (ou saem depois, se o Firestore responder sempre).
+- Verificação: logcat `Chave APIShort adotada do Firestore` + drama tocando com a chave nova.
+
+## 9. Fechamento
 - Sem teste de TV hoje; amanhã: lotes 1-3 (UI), 4-6 (bugs teclado/busca), 7 (splash), cada lote com build + print + commit + push TG.
