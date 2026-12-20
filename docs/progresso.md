@@ -14,6 +14,8 @@
 
 > - [x] **T443 (push 197)**: vídeo splash NOVO de 15,02 s com áudio (aac) no raw; loop de ticks do T431 removido (segurava o corte até o vídeo acabar — corte em +15 s mesmo com dado em +7 s); `TMDB_HTTP` loga todo não-200 + mensagem de home vazia no topo do feed; medianas warm ×3: corte 5979 ms / banner 5959 ms (melhor que a base 6700/5500). Pendente: chave TMDB nova (painel dá 401 — ele cola) e o texto do item 4 ("SUBIDA DO APP") que chegou cortado.
 
+> - [x] **T444 (push 199)**: faixa do cabeçalho home (barra ROMI + botões + cauda) removida nos dois layouts + contentPadding do feed 96→4 dp (banner colado no menu, topo inteiro); chave TMDB NOVA girada no painel via headless (login RomeuRdg, aba Chave Regenerada): `9a4ddadb9e1808771fdb23a3af6d5c14` em local.properties, boot sem TMDB_HTTP, dados frescos. Pendente: texto do item 4 ("SUBIDA DO APP") que chegou cortado.
+
 ## T439 (19/12) — feedback do TG: banner fluido + bordas de foco
 > - [x] **Banner**: na TVBox o giro era `scrollToPage` (pulo seco, decisão T432 de poupar GPU); voltou a `animateScrollToPage` com tween 900 ms (LinearOutSlowInEasing) — pedido "animação fluida".
 > - [x] **Menu**: `efeitoFocoUniversal` ganhou parâmetro `forma` (Shape) — o anel de foco agora contorna a forma real do elemento (pill 50dp no chip, 8dp na tecla) em vez de retângulo 10dp por dentro; borda do chip inativo virou `White 28%` (NoiteBorda sumia no painel do Rodrigo).
