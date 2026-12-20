@@ -1692,18 +1692,11 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                                     }
                                             }
             }
-                                // T21 — cabeçalho fixo da home repaginada na TV (barra + busca IA), igual ao mobile
+                                // T443 — CABEÇALHO HOME SAIU (pedido Rodrigo: a faixa
+                                // ROMI+botões cortava o topo do banner): a home fica
+                                // menu de chips + feed; config/IA seguem no Perfil/busca.
                                 if (abaAtiva == 0) {
-                                    CabeçalhoHome(
-                                        nomeUsuario = nomeReal,
-                                        abaHero = abaHero,
-                                        onAbaHeroChange = { abaHero = it },
-                                        onBuscaAI = { telaEstado = "busca_ai" },
-                                        onConfig = { telaEstado = "configuracoes" },
-                                        onPerfil = { abaAtiva = 4 },
-                                        onAleatorio = { presetAleatorio = null; mostrarAleatorio = true },
-                                        modifier = Modifier.align(Alignment.TopCenter)
-                                    )
+                                    // (CabeçalhoHome removido)
                                 }
                             }
                         }
@@ -1831,18 +1824,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
                                     }
                                             }
             }
-                                // 🎨 T8 P2 — cabeçalho fixo: barra + chips colados; o feed rola por baixo
-                                if (abaAtiva == 0) {
-                                    CabeçalhoHome(
-                                        nomeUsuario = nomeReal,
-                                        abaHero = abaHero,
-                                        onAbaHeroChange = { abaHero = it },
-                                        onBuscaAI = { telaEstado = "busca_ai" },
-                                        onConfig = { telaEstado = "configuracoes" },
-                                        onPerfil = { abaAtiva = 4 },
-                                        onAleatorio = { presetAleatorio = null; mostrarAleatorio = true }
-                                    )
-                                }
+                                // T443 — cabeçalho fixo saiu (mesma razão da TV).
                                 // S5 — barra de navegação flutuante (mobile)
                                 Box(
                                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),

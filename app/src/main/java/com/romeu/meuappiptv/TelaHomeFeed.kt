@@ -381,7 +381,7 @@ fun TelaHome(
                 MenuTopoNav.focar?.invoke()
                 true
             } else false
-        }, contentPadding = PaddingValues(top = 96.dp)) {
+        }, contentPadding = PaddingValues(top = 4.dp)) { // T443 — era 96 dp (reserva do cabeçalho ROMI, que saiu); o menu de chips já reserva o topo
             // T443 — nunca Home vazia em silêncio: sem dados E sem cache, a mensagem
             // clara fica no topo do feed; com cache os dados respondem normalmente.
             if (!carregando && populares.isEmpty() && popularesSeries.isEmpty() &&
