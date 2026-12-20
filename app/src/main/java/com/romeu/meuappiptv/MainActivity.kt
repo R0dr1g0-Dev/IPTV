@@ -1883,7 +1883,8 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
             )
             "splash" -> { /* conteúdo já composto embaixo; splash vira overlay no fim do when */ }
             "home" -> { /* conteúdo composto embaixo do when (slot único) */ }
-            "detalhes" -> TelaDeDetalhesMidia(midiaSelecionada, ehTelevisao, engine, db, onAssistirClick = { item ->
+            "detalhes" -> key(midiaSelecionada?.id ?: "sem_id") { // T446 — âncora: sugestão troca o item e volta ao topo (recria o detalhes)
+                TelaDeDetalhesMidia(midiaSelecionada, ehTelevisao, engine, db, onAssistirClick = { item ->
                 engine.salvarHistorico(context, item, if (item.tipo == "SERIES") midiaSelecionada else null)
                 // Se for série, guardamos o parente para voltar corretamente do player
                 if (midiaSelecionada?.tipo == "SERIES") {
@@ -1926,6 +1927,7 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
             onToggleFavorito = { toggleFavorito(it) },
             onCompartilhar = { compartilharMidia(context, it) }
             )
+            }
             "player" -> TelaDeVideoInterno(
                 itemCompleto = midiaSelecionada,
                 url = midiaSelecionada?.streamUrl ?: "", 

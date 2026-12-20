@@ -873,7 +873,7 @@ fun LayoutParaCelular(
             }
             if (novosApi.isNotEmpty() || combinado.isEmpty()) {
                 combinado = (combinado + novosApi).distinctBy { it.id }
-                buscaDramaWeb = combinado
+                buscaDramaWeb = combinado.sortedByDescending { it.dublado } // T446 — dublados primeiro
                 onWebDramaFound(combinado) // persiste no cache SharedPreferences
                 Log.d("APP_DEBUG", "Busca '${q}': FINAL ${combinado.size} (+${novosApi.size} da API, salvos em Room+Firebase)")
             } else {
@@ -882,7 +882,7 @@ fun LayoutParaCelular(
             } else {
                 // <10 caracteres: mostra o que local/Firebase já têm e NÃO chama a API
                 if (combinado.isNotEmpty()) {
-                    buscaDramaWeb = combinado
+                    buscaDramaWeb = combinado.sortedByDescending { it.dublado } // T446 — dublados primeiro
                     onWebDramaFound(combinado)
                 }
                 Log.d("APP_DEBUG", "Busca '${q}': ${combinado.size} de local/Firebase (API só com 10+ caracteres)")
@@ -1102,7 +1102,8 @@ fun LayoutParaCelular(
 
     Box(modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
         // Spinner tem prioridade: se busca web ativa com lista vazia, mostra spinner (não skeleton)
-        if (buscandoDramaWeb && listaExibida.isEmpty()) {
+        // T446 — também durante o debounce/pendente: evita o flash de "nenhum resultado" antes dos dados
+        if ((buscandoDramaWeb || buscaDramaPendente) && listaExibida.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator(color = AmbarPrimario, modifier = Modifier.size(40.dp))

@@ -50,6 +50,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +75,7 @@ import com.romeu.meuappiptv.ui.theme.AmbarClaro
 import com.romeu.meuappiptv.ui.theme.AmbarPrimario
 import com.romeu.meuappiptv.ui.theme.NoiteBorda
 import com.romeu.meuappiptv.ui.theme.NoiteSuperficie
+import com.romeu.meuappiptv.ui.theme.NoiteSuperficieAlt
 import com.romeu.meuappiptv.ui.theme.TextoSobreAmbar
 import com.romeu.meuappiptv.ui.theme.TextoPrincipal
 import com.romeu.meuappiptv.ui.components.*
@@ -135,6 +137,27 @@ fun TelaDeVideoInterno(
     // (mesma lógica do app: aparece no toque e some sozinho depois de alguns s)
     var relogioBarra by remember { mutableIntStateOf(0) }
     fun mostrarBarraPlayer() { mostrarControlesCustom = true; relogioBarra++ }
+
+    // T446 — sair do app pausa (não fica tocando em outro app); voltar retoma
+    // só se estava tocando ao sair.
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, exoPlayer) {
+        var tocandoAoSair = false
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> {
+                    tocandoAoSair = exoPlayer.isPlaying
+                    runCatching { exoPlayer.pause() }
+                }
+                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> {
+                    if (tocandoAoSair) runCatching { exoPlayer.play() }
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     val focusRequester = remember { FocusRequester() }
 
     // SEEK PREVIEW - LÓGICA DE THUMBNAILS
@@ -162,6 +185,25 @@ fun TelaDeVideoInterno(
     // AUTO PLAY - LÓGICA PRÓXIMO EPISÓDIO
     var mostrarBotaoProximo by remember { mutableStateOf(false) }
     var proximoEpisodio by remember { mutableStateOf<MidiaItem?>(null) }
+
+    // T446 — travou em buffer sem duração (4K pesado): após 12 s avança pra próxima qualidade
+    var tentativasQualidade by remember { mutableIntStateOf(0) }
+    LaunchedEffect(itemAtivoQualidade?.id) {
+        if (isCanal || qualidades.size <= 1) return@LaunchedEffect
+        delay(12000)
+        if (exoPlayer.duration <= 0 && exoPlayer.playbackState != Player.STATE_READY && tentativasQualidade < qualidades.size - 1) {
+            val idx = qualidades.indexOfFirst { it.id == itemAtivoQualidade?.id }
+            val prox = qualidades.getOrNull(idx + 1)
+            if (prox != null && prox.streamUrl.isNotBlank()) {
+                tentativasQualidade++
+                android.util.Log.w("APP_DEBUG", "Player: sem duracao em 12s -> qualidade ${prox.nome}")
+                itemAtivoQualidade = prox
+                exoPlayer.setMediaItem(MediaItem.fromUri(prox.streamUrl))
+                exoPlayer.prepare()
+                exoPlayer.play()
+            }
+        }
+    }
 
     LaunchedEffect(relogioBarra) {
         if (mostrarControlesCustom && (isTvLayout || isCanal)) {
@@ -224,6 +266,20 @@ fun TelaDeVideoInterno(
                         exoPlayer.prepare()
                         exoPlayer.play()
                         mostrarBotaoProximo = false
+                    }
+                }
+            }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                // T446 — 4K falhando: avança pra próxima qualidade do grupo (versoes)
+                if (!isCanal && qualidades.size > 1) {
+                    val idx = qualidades.indexOfFirst { it.id == itemAtivoQualidade?.id }
+                    val prox = qualidades.getOrNull(idx + 1)
+                    if (prox != null && prox.streamUrl.isNotBlank()) {
+                        android.util.Log.w("APP_DEBUG", "Player: erro (${error.errorCodeName}) -> qualidade ${prox.nome}")
+                        itemAtivoQualidade = prox
+                        exoPlayer.setMediaItem(MediaItem.fromUri(prox.streamUrl))
+                        exoPlayer.prepare()
+                        exoPlayer.play()
                     }
                 }
             }
@@ -411,7 +467,8 @@ fun TelaDeVideoInterno(
                         } else false
                     }
                     Key.DirectionCenter, Key.Enter -> {
-                        mostrarBarraPlayer()
+                        // T446 — OK alterna a barra (com faltam pra acabar + opções)
+                        if (mostrarControlesCustom) mostrarControlesCustom = false else mostrarBarraPlayer()
                         true
                     }
                     else -> false
@@ -792,7 +849,25 @@ fun TelaDeVideoInterno(
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(formatarTempoMillis(posAtual), color = TextoPrincipal.copy(alpha = 0.7f), fontSize = 13.sp)
+                        Text("faltam " + formatarTempoMillis((duracao - posAtual).coerceAtLeast(0L)), color = AmbarClaro, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(formatarTempoMillis(duracao), color = TextoPrincipal.copy(alpha = 0.7f), fontSize = 13.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Button(
+                            onClick = { exoPlayer.seekTo((posAtual - 30000).coerceAtLeast(0L)); mostrarBarraPlayer() },
+                            colors = ButtonDefaults.buttonColors(containerColor = NoiteSuperficieAlt)
+                        ) { Text("-30s", color = TextoPrincipal, fontWeight = FontWeight.Bold) }
+                        Spacer(Modifier.width(12.dp))
+                        Button(
+                            onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); mostrarBarraPlayer() },
+                            colors = ButtonDefaults.buttonColors(containerColor = AmbarPrimario)
+                        ) { Text(if (exoPlayer.isPlaying) "Pausar" else "Tocar", color = TextoSobreAmbar, fontWeight = FontWeight.Bold) }
+                        Spacer(Modifier.width(12.dp))
+                        Button(
+                            onClick = { exoPlayer.seekTo((posAtual + 30000).coerceAtMost(duracao)); mostrarBarraPlayer() },
+                            colors = ButtonDefaults.buttonColors(containerColor = NoiteSuperficieAlt)
+                        ) { Text("+30s", color = TextoPrincipal, fontWeight = FontWeight.Bold) }
                     }
                 }
             }

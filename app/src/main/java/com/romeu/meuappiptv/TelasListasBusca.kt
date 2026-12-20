@@ -895,25 +895,27 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
             val p = posicao ?: return@onPreviewKeyEvent false
             if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             when (ev.key) {
-                // T445 — UP/DOWN entre LINHAS do teclado; só a 1ª linha deixa
-                // o UP subir pro menu superior (bug do salto pro menu).
+                // T446 — UP/DOWN entre LINHAS (linha 0 = ações, 1+ = letras):
+                // UP numa letra vai pra linha de cima; só a linha de ações deixa
+                // o UP subir pro campo/menu (antes a 1ª linha já saltava pro menu).
                 Key.DirectionUp ->
                     if (p.first > 0) { runCatching { req(p.first - 1, p.second).requestFocus() }; true } else false
                 Key.DirectionDown ->
-                    if (p.first < linhas.size - 1) { runCatching { req(p.first + 1, p.second).requestFocus() }; true } else false
+                    if (p.first < linhas.size) { runCatching { req(p.first + 1, p.second).requestFocus() }; true } else false
                 else -> false
             }
         }
     ) {
         // fila de ações (foto): 123 alterna números, lixeira limpa, ⌫ apaga, Buscar fecha.
+        // T446 — linha 0 da matriz (UP da 1ª fileira de letras cai aqui).
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            TeclaTv(if (modoNumeros) "ABC" else "123", Modifier.weight(1f), on = { modoNumeros = !modoNumeros })
-            TeclaTv("🗑", Modifier.weight(1f), on = { onTecla("LIMPAR") })
-            TeclaTv("⌫", Modifier.weight(1f), on = { onTecla("⌫") })
-            TeclaTv("BUSCAR", Modifier.weight(1.4f), on = { onTecla("OK") })
+            TeclaTv(if (modoNumeros) "ABC" else "123", Modifier.weight(1f), fr = req(0, 0), aoFocar = { posicao = 0 to 0 }, on = { modoNumeros = !modoNumeros })
+            TeclaTv("🗑", Modifier.weight(1f), fr = req(0, 1), aoFocar = { posicao = 0 to 1 }, on = { onTecla("LIMPAR") })
+            TeclaTv("⌫", Modifier.weight(1f), fr = req(0, 2), aoFocar = { posicao = 0 to 2 }, on = { onTecla("⌫") })
+            TeclaTv("BUSCAR", Modifier.weight(1.4f), fr = req(0, 3), aoFocar = { posicao = 0 to 3 }, on = { onTecla("OK") })
         }
         linhas.forEachIndexed { r, linha ->
             Row(
@@ -924,8 +926,8 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit) {
                     TeclaTv(
                         rotulo = if (k == " ") "␣" else k.uppercase(),
                         modifier = Modifier.weight(1f),
-                        fr = req(r, c),
-                        aoFocar = { posicao = r to c },
+                        fr = req(r + 1, c),
+                        aoFocar = { posicao = (r + 1) to c },
                         on = { onTecla(k) }
                     )
                 }

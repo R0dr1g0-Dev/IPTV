@@ -7,9 +7,11 @@
          clique e o 1º frame do Compose. Ao concluir a primeira composição, o
          androidx.core.splashscreen troca automaticamente pelo postSplashScreenTheme.
          Fundo = NoiteFundo da Paleta A (#0B0B0E); ícone = logo do app. -->
+    <!-- T446 — sem ícone no splash do sistema: só o fundo escuro, que vira
+         direto no splash de vídeo (antes o ícone em tela cheia ficava feio). -->
     <style name="Theme.MeuAppIPTV.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">#0B0B0E</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_transparente</item>
         <item name="postSplashScreenTheme">@style/Theme.MeuAppIPTV</item>
     </style>
 </resources>
