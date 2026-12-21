@@ -223,6 +223,7 @@ fun FileirasNetflix(
     // T447 — última tecla focada (UP do campo volta pra ela, não pro menu)
     val ultimaTecla = remember { mutableStateOf<FocusRequester?>(null) }
     val frPrimeira = remember { mutableStateOf<FocusRequester?>(null) } // T447 — DOWN do campo entra no teclado
+    var focoNoTeclado by remember { mutableStateOf(false) } // T447 — UP do Row só vai ao menu fora do teclado
     // T433 (Rodrigo): o layout DIVIDE a tela — 30% busca à esquerda (campo +
     // teclado QWERTY sempre visíveis) | 70% filmes à direita. Os dois
     // aparecem lado a lado, NADA sobreposto.
@@ -232,7 +233,8 @@ fun FileirasNetflix(
             .onPreviewKeyEvent { ev ->
                 // T436 item 5 — a partir da 1ª fileira de cards, UP sobe ao
                 // menu do topo (mesmo truque do MenuTopoNav da home).
-                if (ev.key == Key.DirectionUp && linhaFocada == 0 && MenuTopoNav.focar != null) {
+                // T447 — dentro do teclado/campo, o UP fica na matriz (não o Row).
+                if (ev.key == Key.DirectionUp && linhaFocada == 0 && !focoNoTeclado && MenuTopoNav.focar != null) {
                     MenuTopoNav.focar?.invoke()
                     true
                 } else false
@@ -250,7 +252,7 @@ fun FileirasNetflix(
             OutlinedTextField(
                 value = buscaDigita,
                 onValueChange = { buscaDigita = it; if (!ehTelevisao) busca = it },
-                modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { ev ->
+                modifier = Modifier.fillMaxWidth().onFocusChanged { focoNoTeclado = it.isFocused }.onPreviewKeyEvent { ev ->
                     if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (ev.key) {
                         // T447 — UP do campo volta pra última tecla (não pula pro menu)
@@ -285,7 +287,7 @@ fun FileirasNetflix(
                     "OK" -> busca = buscaDigita
                     else -> buscaDigita += t
                 }
-            }, onTeclaFocada = { ultimaTecla.value = it }, frPrimeira = frPrimeira)
+            }, onTeclaFocada = { ultimaTecla.value = it; focoNoTeclado = true }, frPrimeira = frPrimeira)
             Spacer(Modifier.height(8.dp))
             Text("Digite para filtrar — vazio mostra tudo.", color = TextoSuave, fontSize = 10.sp)
         }

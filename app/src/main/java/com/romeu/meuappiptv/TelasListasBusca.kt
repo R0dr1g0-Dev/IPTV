@@ -929,10 +929,10 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit, onTeclaFocada: (FocusRequester)
             modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            TeclaTv(if (modoNumeros) "ABC" else "123", Modifier.weight(1f), fr = req(0, 0), aoFocar = { posicao = 0 to 0; onTeclaFocada(req(0, 0)) }, on = { modoNumeros = !modoNumeros })
-            TeclaTv("🗑", Modifier.weight(1f), fr = req(0, 1), aoFocar = { posicao = 0 to 1; onTeclaFocada(req(0, 1)) }, on = { onTecla("LIMPAR") })
-            TeclaTv("⌫", Modifier.weight(1f), fr = req(0, 2), aoFocar = { posicao = 0 to 2; onTeclaFocada(req(0, 2)) }, on = { onTecla("⌫") })
-            TeclaTv("BUSCAR", Modifier.weight(1.4f), fr = req(0, 3), aoFocar = { posicao = 0 to 3; onTeclaFocada(req(0, 3)) }, on = { onTecla("OK") })
+            TeclaTv(if (modoNumeros) "ABC" else "123", Modifier.weight(1f), fr = req(0, 0), abaixo = req(1, 0), aoFocar = { posicao = 0 to 0; onTeclaFocada(req(0, 0)) }, on = { modoNumeros = !modoNumeros })
+            TeclaTv("🗑", Modifier.weight(1f), fr = req(0, 1), abaixo = req(1, 1), aoFocar = { posicao = 0 to 1; onTeclaFocada(req(0, 1)) }, on = { onTecla("LIMPAR") })
+            TeclaTv("⌫", Modifier.weight(1f), fr = req(0, 2), abaixo = req(1, 2), aoFocar = { posicao = 0 to 2; onTeclaFocada(req(0, 2)) }, on = { onTecla("⌫") })
+            TeclaTv("BUSCAR", Modifier.weight(1.4f), fr = req(0, 3), abaixo = req(1, 3), aoFocar = { posicao = 0 to 3; onTeclaFocada(req(0, 3)) }, on = { onTecla("OK") })
         }
         linhas.forEachIndexed { r, linha ->
             Row(
@@ -944,6 +944,8 @@ fun TecladoOnScreenTv(onTecla: (String) -> Unit, onTeclaFocada: (FocusRequester)
                         rotulo = if (k == " ") "␣" else k.uppercase(),
                         modifier = Modifier.weight(1f),
                         fr = req(r + 1, c),
+                        acima = req(r, c),
+                        abaixo = if (r + 1 < linhas.size) req(r + 2, c) else null,
                         aoFocar = { posicao = (r + 1) to c; onTeclaFocada(req(r + 1, c)) },
                         on = { onTecla(k) }
                     )
@@ -958,6 +960,8 @@ private fun TeclaTv(
     rotulo: String,
     modifier: Modifier = Modifier,
     fr: FocusRequester? = null,
+    acima: FocusRequester? = null,
+    abaixo: FocusRequester? = null,
     aoFocar: (() -> Unit)? = null,
     on: () -> Unit
 ) {
@@ -972,6 +976,12 @@ private fun TeclaTv(
             .clip(forma)
             .background(if (focado) AmbarPrimario else NoiteSuperficieAlt)
             .then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
+            // T447 — vizinhos verticais EXPLÍCITOS (não depende da ordem do preview):
+            // UP/DOWN andam entre linhas do teclado; a 1ª linha cai na fila de ações.
+            .focusProperties {
+                if (acima != null) up = acima
+                if (abaixo != null) down = abaixo
+            }
             .onFocusChanged { focado = it.isFocused; if (it.isFocused) aoFocar?.invoke() }
             // T447 — toque digita e SEGURA o foco na tecla (senão o foco voltava
             // ao campo e o UP subia direto pro menu superior).
