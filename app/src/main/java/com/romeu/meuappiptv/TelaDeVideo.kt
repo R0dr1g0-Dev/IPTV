@@ -15,6 +15,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -111,8 +113,8 @@ fun TelaDeVideoInterno(
     val engine = remember { IPTVEngine() }
     val exoPlayer = remember {
         ExoPlayer.Builder(context)
-            // Otimização A6 — buffers calibrados p/ ao vivo na box (ver PlayerBuffers)
-            .setLoadControl(PlayerBuffers.padrao())
+            // T449 — VOD usa perfil rápido (1º frame em ms); canal mantém o conservador
+            .setLoadControl(if (isCanal) PlayerBuffers.padrao() else PlayerBuffers.paraVod())
             .build().apply {
                 setMediaItem(MediaItem.fromUri(url))
             val savedPos = if (!isCanal && itemCompleto != null) engine.carregarPosicao(context, itemCompleto.id) else 0L
@@ -194,19 +196,27 @@ fun TelaDeVideoInterno(
     var mostrarBotaoProximo by remember { mutableStateOf(false) }
     var proximoEpisodio by remember { mutableStateOf<MidiaItem?>(null) }
 
-    // T446 — travou em buffer sem duração (4K pesado): após 12 s avança pra próxima qualidade
+    // T449 — travou sem duração (4K pesado): após 12 s avança pra próxima qualidade
+    // ou, com 1 versão só, RE-prepara a mesma URL (manifest travado no provedor).
     var tentativasQualidade by remember { mutableIntStateOf(0) }
     LaunchedEffect(itemAtivoQualidade?.id) {
-        if (isCanal || qualidades.size <= 1) return@LaunchedEffect
+        if (isCanal) return@LaunchedEffect
         delay(12000)
-        if (exoPlayer.duration <= 0 && exoPlayer.playbackState != Player.STATE_READY && tentativasQualidade < qualidades.size - 1) {
-            val idx = qualidades.indexOfFirst { it.id == itemAtivoQualidade?.id }
-            val prox = qualidades.getOrNull(idx + 1)
-            if (prox != null && prox.streamUrl.isNotBlank()) {
-                tentativasQualidade++
-                android.util.Log.w("APP_DEBUG", "Player: sem duracao em 12s -> qualidade ${prox.nome}")
-                itemAtivoQualidade = prox
-                exoPlayer.setMediaItem(MediaItem.fromUri(prox.streamUrl))
+        if (exoPlayer.duration <= 0 && exoPlayer.playbackState != Player.STATE_READY && tentativasQualidade < qualidades.size) {
+            tentativasQualidade++
+            if (qualidades.size > 1) {
+                val idx = qualidades.indexOfFirst { it.id == itemAtivoQualidade?.id }
+                val prox = qualidades.getOrNull(idx + 1)
+                if (prox != null && prox.streamUrl.isNotBlank()) {
+                    android.util.Log.w("APP_DEBUG", "Player: sem duracao em 12s -> qualidade ${prox.nome}")
+                    itemAtivoQualidade = prox
+                    exoPlayer.setMediaItem(MediaItem.fromUri(prox.streamUrl))
+                    exoPlayer.prepare()
+                    exoPlayer.play()
+                }
+            } else if (itemAtivoQualidade?.streamUrl?.isNotBlank() == true) {
+                android.util.Log.w("APP_DEBUG", "Player: sem duracao em 12s (1 versao) -> re-prepara a URL")
+                exoPlayer.setMediaItem(MediaItem.fromUri(itemAtivoQualidade!!.streamUrl))
                 exoPlayer.prepare()
                 exoPlayer.play()
             }
@@ -272,7 +282,8 @@ fun TelaDeVideoInterno(
 
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
-                carregando = state == Player.STATE_BUFFERING
+                // T449 — spinner em IDLE (manifest) E BUFFERING; some só no READY
+                carregando = state != Player.STATE_READY
                 if (state == Player.STATE_ENDED) {
                     if (!isCanal && proximoEpisodio != null) {
                         val next = proximoEpisodio!!
@@ -874,92 +885,95 @@ fun TelaDeVideoInterno(
                         Text("faltam " + formatarTempoMillis((duracao - posAtual).coerceAtLeast(0L)), color = AmbarClaro, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text(formatarTempoMillis(duracao), color = TextoPrincipal.copy(alpha = 0.7f), fontSize = 13.sp)
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                        Button(
-                            onClick = { exoPlayer.seekTo((posAtual - 30000).coerceAtLeast(0L)); mostrarBarraPlayer() },
-                            colors = ButtonDefaults.buttonColors(containerColor = NoiteSuperficieAlt)
-                        ) { Text("-30s", color = TextoPrincipal, fontWeight = FontWeight.Bold) }
-                        Spacer(Modifier.width(12.dp))
-                        Button(
-                            onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); mostrarBarraPlayer() },
-                            modifier = Modifier.focusRequester(frPausar), // T448 — OK foca aqui
-                            colors = ButtonDefaults.buttonColors(containerColor = AmbarPrimario)
-                        ) { Text(if (exoPlayer.isPlaying) "Pausar" else "Tocar", color = TextoSobreAmbar, fontWeight = FontWeight.Bold) }
-                        Spacer(Modifier.width(12.dp))
-                        Button(
-                            onClick = { exoPlayer.seekTo((posAtual + 30000).coerceAtMost(duracao)); mostrarBarraPlayer() },
-                            colors = ButtonDefaults.buttonColors(containerColor = NoiteSuperficieAlt)
-                        ) { Text("+30s", color = TextoPrincipal, fontWeight = FontWeight.Bold) }
-                    }
-                }
-            }
-        }
-
-        // T448 — PAINEL DA SETA PRA BAIXO (estilo YouCine): Idioma / Resolução / Proporção
-        if (mostrarPainelDown && isTvLayout) {
-            val audioTracks = remember(mostrarPainelDown, itemCompleto?.id) {
-                val out = mutableListOf<Triple<Int, Int, String>>()
-                exoPlayer.currentTracks.groups.forEachIndexed { gi, g ->
-                    if (g.type == C.TRACK_TYPE_AUDIO) {
-                        for (ti in 0 until g.length) {
-                            val lang = g.getTrackFormat(ti).language
-                            out.add(Triple(gi, ti, if (lang.isNullOrBlank()) "Áudio ${gi + 1}" else lang))
-                        }
-                    }
-                }
-                out
-            }
-            Box(
-                modifier = Modifier.align(Alignment.CenterStart)
-                    .width(320.dp).fillMaxHeight()
-                    .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent)))
-                    .padding(top = 72.dp, start = 24.dp, end = 24.dp, bottom = 120.dp) // T448 — topo, sem sobrepor a barra inferior
-            ) {
-                Column(modifier = Modifier.fillMaxHeight(), verticalArrangement = Arrangement.Top) {
-                    Text("IDIOMA", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(8.dp))
-                    if (audioTracks.isEmpty()) {
-                        Text("Padrão", color = TextoPrincipal, fontSize = 14.sp)
-                    } else {
-                        audioTracks.forEach { (gi, ti, rotulo) ->
-                            PainelChip(rotulo, selecionado = false) {
-                                runCatching {
-                                    val g = exoPlayer.currentTracks.groups[gi]
-                                    exoPlayer.setTrackSelectionParameters(
-                                        exoPlayer.trackSelectionParameters.buildUpon()
-                                            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, ti))
-                                            .build()
-                                    )
+                    // T449 — opções NA PARTE INFERIOR (YouCine): Idioma / Resolução / Proporção, linha rolável.
+                    if (mostrarPainelDown && isTvLayout) {
+                        val audioTracks = remember(mostrarPainelDown, itemCompleto?.id) {
+                            val out = mutableListOf<Triple<Int, Int, String>>()
+                            exoPlayer.currentTracks.groups.forEachIndexed { gi, g ->
+                                if (g.type == C.TRACK_TYPE_AUDIO) {
+                                    for (ti in 0 until g.length) {
+                                        val lang = g.getTrackFormat(ti).language
+                                        out.add(Triple(gi, ti, if (lang.isNullOrBlank()) "Áudio ${gi + 1}" else lang))
+                                    }
                                 }
                             }
-                            Spacer(Modifier.height(6.dp))
+                            out
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(28.dp)
+                        ) {
+                            Column(modifier = Modifier.widthIn(min = 140.dp)) {
+                                Text("IDIOMA", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Spacer(Modifier.height(6.dp))
+                                if (audioTracks.isEmpty()) {
+                                    Text("Padrão", color = TextoPrincipal, fontSize = 14.sp)
+                                } else {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        audioTracks.forEach { (gi, ti, rotulo) ->
+                                            PainelChip(rotulo, selecionado = false) {
+                                                runCatching {
+                                                    val g = exoPlayer.currentTracks.groups[gi]
+                                                    exoPlayer.setTrackSelectionParameters(
+                                                        exoPlayer.trackSelectionParameters.buildUpon()
+                                                            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, ti))
+                                                            .build()
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            Column(modifier = Modifier.widthIn(min = 140.dp)) {
+                                Text("RESOLUÇÃO", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Spacer(Modifier.height(6.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    qualidades.forEach { v ->
+                                        PainelChip(engine.rotuloQualidadeCanal(v.nome).ifBlank { v.nome }, selecionado = v === itemAtivoQualidade) { trocarQualidadeNova(v) }
+                                    }
+                                }
+                            }
+                            Column(modifier = Modifier.widthIn(min = 140.dp)) {
+                                Text("PROPORÇÃO DA TELA", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Spacer(Modifier.height(6.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf(
+                                        "Tela cheia" to AspectRatioFrameLayout.RESIZE_MODE_FILL,
+                                        "Normal" to AspectRatioFrameLayout.RESIZE_MODE_FIT,
+                                        "16:9" to AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                                        "4:3" to AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                    ).forEachIndexed { pi, (rotulo, modo) ->
+                                        PainelChip(rotulo, selecionado = proporcaoIdx == pi) {
+                                            proporcaoIdx = pi
+                                            modoRedimensionar = modo
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Text("RESOLUÇÃO", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(8.dp))
-                    qualidades.forEach { v ->
-                        PainelChip(engine.rotuloQualidadeCanal(v.nome).ifBlank { v.nome }, selecionado = v === itemAtivoQualidade) {
-                            trocarQualidadeNova(v)
+                    // T449 — YouCine: só o ícone play/pause (sem -30/+30/Tocar). Seek segue nas setas.
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(AmbarPrimario)
+                                .focusRequester(frPausar) // T448/T449 — OK foca aqui
+                                .efeitoFocoUniversal(
+                                    onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); mostrarBarraPlayer() },
+                                    forma = CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                if (exoPlayer.isPlaying) "❚❚" else "▶",
+                                color = TextoSobreAmbar, fontSize = 22.sp, fontWeight = FontWeight.Bold
+                            )
                         }
-                        Spacer(Modifier.height(6.dp))
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text("PROPORÇÃO DA TELA", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Spacer(Modifier.height(8.dp))
-                    val proporcoes = listOf(
-                        "Tela cheia" to AspectRatioFrameLayout.RESIZE_MODE_FILL,
-                        "Normal" to AspectRatioFrameLayout.RESIZE_MODE_FIT,
-                        "16:9" to AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
-                        "4:3" to AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    )
-                    proporcoes.forEachIndexed { pi, (rotulo, modo) ->
-                        PainelChip(rotulo, selecionado = proporcaoIdx == pi) {
-                            proporcaoIdx = pi
-                            modoRedimensionar = modo
-                        }
-                        Spacer(Modifier.height(6.dp))
                     }
                 }
             }
