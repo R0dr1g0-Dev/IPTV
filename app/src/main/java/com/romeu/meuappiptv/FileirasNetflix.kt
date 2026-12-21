@@ -5,6 +5,7 @@ package com.romeu.meuappiptv
  * Dados: TMDB discover por gênero (cache Room 12 h no IPTVEngine).
  * Cards/foco reaproveitam CardRecomendacao/CardTop10/SecaoHeader do feed. */
 
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -173,7 +174,7 @@ fun FileirasNetflix(
                                     AsyncImage(
                                         model = "https://image.tmdb.org/t/p/w342/${j.optString("poster_path")}",
                                         contentDescription = null,
-                                        modifier = Modifier.fillMaxWidth().height(240.dp).clip(RoundedCornerShape(8.dp)),
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(8.dp)), // T448 — retrato 2:3 (era height 240dp esticado)
                                         contentScale = ContentScale.Crop
                                     )
                                     Spacer(Modifier.height(4.dp))

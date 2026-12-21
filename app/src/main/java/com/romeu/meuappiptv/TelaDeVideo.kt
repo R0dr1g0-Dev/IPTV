@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -64,6 +65,8 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.C
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -166,6 +169,11 @@ fun TelaDeVideoInterno(
     // Rodada 6 — TROCA DE QUALIDADE DO CANAL DENTRO DO PLAYER
     // (só aparece quando o canal veio AGRUPADO: itemCompleto.versoes > 0)
     var mostrarQualidades by remember { mutableStateOf(false) }
+    // T448 — painel da seta pra baixo (estilo YouCine): Idioma / Resolução / Proporção
+    var mostrarPainelDown by remember { mutableStateOf(false) }
+    var focarBarra by remember { mutableIntStateOf(0) } // T448 — OK foca o botão Pausar/Tocar
+    val frPausar = remember { FocusRequester() }
+    var proporcaoIdx by remember { mutableIntStateOf(1) } // T448 — índice da proporção (1 = Normal)
     var itemAtivoQualidade by remember(itemCompleto?.id) { mutableStateOf(itemCompleto) }
     val qualidades = remember(itemCompleto?.id) {
         val base = itemCompleto ?: return@remember emptyList()
@@ -209,7 +217,13 @@ fun TelaDeVideoInterno(
         if (mostrarControlesCustom && (isTvLayout || isCanal)) {
             delay(5000)
             mostrarControlesCustom = false
+            mostrarPainelDown = false // T448 — painel some junto com a barra
         }
+    }
+
+    // T448 — OK na barra: foca o botão Pausar/Tocar
+    LaunchedEffect(focarBarra) {
+        if (focarBarra > 0) runCatching { frPausar.requestFocus() }
     }
 
     LaunchedEffect(itemCompleto, listaEpisodios) {
@@ -467,9 +481,17 @@ fun TelaDeVideoInterno(
                         } else false
                     }
                     Key.DirectionCenter, Key.Enter -> {
-                        // T446 — OK alterna a barra (com faltam pra acabar + opções)
-                        if (mostrarControlesCustom) mostrarControlesCustom = false else mostrarBarraPlayer()
+                        // T448 — OK = play/pause direto + mostra a barra (botão Pausar focável)
+                        if (mostrarPainelDown) { mostrarPainelDown = false } else {
+                            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                            mostrarBarraPlayer()
+                            focarBarra++
+                        }
                         true
+                    }
+                    Key.DirectionDown -> {
+                        // T448 — seta pra baixo abre o painel esquerdo (YouCine)
+                        if (isTvLayout) { mostrarPainelDown = true; mostrarBarraPlayer(); true } else false
                     }
                     else -> false
                 }
@@ -861,6 +883,7 @@ fun TelaDeVideoInterno(
                         Spacer(Modifier.width(12.dp))
                         Button(
                             onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); mostrarBarraPlayer() },
+                            modifier = Modifier.focusRequester(frPausar), // T448 — OK foca aqui
                             colors = ButtonDefaults.buttonColors(containerColor = AmbarPrimario)
                         ) { Text(if (exoPlayer.isPlaying) "Pausar" else "Tocar", color = TextoSobreAmbar, fontWeight = FontWeight.Bold) }
                         Spacer(Modifier.width(12.dp))
@@ -868,6 +891,75 @@ fun TelaDeVideoInterno(
                             onClick = { exoPlayer.seekTo((posAtual + 30000).coerceAtMost(duracao)); mostrarBarraPlayer() },
                             colors = ButtonDefaults.buttonColors(containerColor = NoiteSuperficieAlt)
                         ) { Text("+30s", color = TextoPrincipal, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+        }
+
+        // T448 — PAINEL DA SETA PRA BAIXO (estilo YouCine): Idioma / Resolução / Proporção
+        if (mostrarPainelDown && isTvLayout) {
+            val audioTracks = remember(mostrarPainelDown, itemCompleto?.id) {
+                val out = mutableListOf<Triple<Int, Int, String>>()
+                exoPlayer.currentTracks.groups.forEachIndexed { gi, g ->
+                    if (g.type == C.TRACK_TYPE_AUDIO) {
+                        for (ti in 0 until g.length) {
+                            val lang = g.getTrackFormat(ti).language
+                            out.add(Triple(gi, ti, if (lang.isNullOrBlank()) "Áudio ${gi + 1}" else lang))
+                        }
+                    }
+                }
+                out
+            }
+            Box(
+                modifier = Modifier.align(Alignment.CenterStart)
+                    .width(320.dp).fillMaxHeight()
+                    .background(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.85f), Color.Transparent)))
+                    .padding(top = 72.dp, start = 24.dp, end = 24.dp, bottom = 120.dp) // T448 — topo, sem sobrepor a barra inferior
+            ) {
+                Column(modifier = Modifier.fillMaxHeight(), verticalArrangement = Arrangement.Top) {
+                    Text("IDIOMA", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(8.dp))
+                    if (audioTracks.isEmpty()) {
+                        Text("Padrão", color = TextoPrincipal, fontSize = 14.sp)
+                    } else {
+                        audioTracks.forEach { (gi, ti, rotulo) ->
+                            PainelChip(rotulo, selecionado = false) {
+                                runCatching {
+                                    val g = exoPlayer.currentTracks.groups[gi]
+                                    exoPlayer.setTrackSelectionParameters(
+                                        exoPlayer.trackSelectionParameters.buildUpon()
+                                            .setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, ti))
+                                            .build()
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("RESOLUÇÃO", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(8.dp))
+                    qualidades.forEach { v ->
+                        PainelChip(engine.rotuloQualidadeCanal(v.nome).ifBlank { v.nome }, selecionado = v === itemAtivoQualidade) {
+                            trocarQualidadeNova(v)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text("PROPORÇÃO DA TELA", color = AmbarPrimario, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Spacer(Modifier.height(8.dp))
+                    val proporcoes = listOf(
+                        "Tela cheia" to AspectRatioFrameLayout.RESIZE_MODE_FILL,
+                        "Normal" to AspectRatioFrameLayout.RESIZE_MODE_FIT,
+                        "16:9" to AspectRatioFrameLayout.RESIZE_MODE_ZOOM,
+                        "4:3" to AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    )
+                    proporcoes.forEachIndexed { pi, (rotulo, modo) ->
+                        PainelChip(rotulo, selecionado = proporcaoIdx == pi) {
+                            proporcaoIdx = pi
+                            modoRedimensionar = modo
+                        }
+                        Spacer(Modifier.height(6.dp))
                     }
                 }
             }
@@ -903,6 +995,22 @@ fun TelaDeVideoInterno(
                 }
             }
         }
+    }
+}
+
+// T448 — chip do painel da seta pra baixo (estilo YouCine): âmbar quando selecionado.
+@Composable
+private fun PainelChip(rotulo: String, selecionado: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selecionado) AmbarPrimario else Color.White.copy(alpha = 0.08f))
+            .border(1.dp, if (selecionado) AmbarPrimario else Color.White.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+            .efeitoFocoUniversal(onClick = onClick, forma = RoundedCornerShape(8.dp))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(rotulo, color = if (selecionado) TextoSobreAmbar else TextoPrincipal, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
