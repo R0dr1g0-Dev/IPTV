@@ -9,6 +9,18 @@ const CHAT = '1063084889';
 const api = (m) => `https://api.telegram.org/bot${TOKEN}/${m}`;
 const TMPDIR = 'C:/Users/Rodrigo/AndroidStudioProjects/MeuAppIPTV/_tmp/';
 
+// P1 — trava de instância única: 2 watchers no getUpdates = 409 e offset perdido.
+const LOCKF = TMPDIR + '.tg_watcher.lock';
+try {
+  if (fs.existsSync(LOCKF) && Date.now() - fs.statSync(LOCKF).mtimeMs < 60_000) {
+    console.log('TG-watcher: ja ha uma instancia viva, saindo');
+    process.exit(0);
+  }
+} catch {}
+fs.writeFileSync(LOCKF, String(process.pid));
+setInterval(() => { try { fs.writeFileSync(LOCKF, String(process.pid)); } catch {} }, 20_000);
+process.on('exit', () => { try { fs.rmSync(LOCKF, { force: true }); } catch {} });
+
 let offset = 0;
 let baseline = false;
 const FLAG = TMPDIR + '.drael_typing';
@@ -35,7 +47,11 @@ setInterval(() => {
 
 async function poll() {
   try {
-    const r = await fetch(`${api('getUpdates')}?offset=${offset}&timeout=25&allowed_updates=${encodeURIComponent('message')}`);
+    // P4 — abort em 30 s: rede caída não pode travar o loop de 25 s.
+    const ctl = new AbortController();
+    const tm = setTimeout(() => ctl.abort(), 30_000);
+    const r = await fetch(`${api('getUpdates')}?offset=${offset}&timeout=25&allowed_updates=${encodeURIComponent('message')}`, { signal: ctl.signal });
+    clearTimeout(tm);
     const j = await r.json();
     for (const u of (j.result || [])) {
       offset = Math.max(offset, u.update_id + 1);
@@ -69,7 +85,7 @@ async function poll() {
       out(`TG> ${txt || '[midia/sem texto]'}`);
     }
     if (!baseline && (j.result || []).length) { baseline = true; out(`TG-baseline: pronto (offset=${offset})`); }
-  } catch { /* rede fora — tenta de novo */ }
+  } catch { /* rede fora / abort — backoff e tenta de novo */ await new Promise(r => setTimeout(r, 2000)); }
 }
 
 out('TG-watcher: ok');
