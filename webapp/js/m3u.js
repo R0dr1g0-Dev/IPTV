@@ -280,7 +280,7 @@
   /* ================= T40 — unificação de canais (unificarCanais do IPTVEngine) =================
    * "Premiere 2 FHD" e "Premiere 2 HD" são o MESMO canal: o representante fica
    * com o melhor nome limpo e as variantes vão em `versoes` (seletor QUALIDADE). */
-  var RE_TOK_Q = /^(FHD|UHD|QHD|4K|8K|HD|SD|HQ|H\.?26[45]|HEVC|AVC|\d{3,4}P|DUBLADO|LEGENDADO|LEG|DUB)([\u2080-\u2089\u00B2\u00B3\u00B9]+)?$/i;
+  var RE_TOK_Q = /^(FHD|UHD|QHD|4K|8K|HD|SD|HQ|H\.?26[45]|HEVC|AVC|\d{3,4}P|DUBLADO|LEGENDADO|LEG|DUB|V5|CAM|IMAX|TS|R5)([\u2080-\u2089\u00B2\u00B3\u00B9]+)?$/i;
   function tokenQualidade(p) {
     if (RE_TOK_Q.test(p)) return true;
     var ult = p.replace(/[*·.,\])]+$/, '');

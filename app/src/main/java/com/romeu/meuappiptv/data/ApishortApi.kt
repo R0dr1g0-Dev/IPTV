@@ -110,6 +110,8 @@ object RateLimiter {
     const val KEY_EXTRA4 = "vbs_cb5d8bb659b0da81c80d6c8e4b1cd28fdd318936db3cda9f"
     // T40 (11/12) — Rodrigo mandou mais 1 chave de fallback
     const val KEY_EXTRA5 = "vbs_b8604bf97b112ee4ac02ba25d48d1f01ec151bf61f4055d7"
+    // 21/12 — chave nova (as de 11/12 dão 401); fonte da verdade = Firestore app_config/apishort
+    const val KEY_EXTRA6 = "vbs_8e40641e155109ed080a843474a16c5409475540df7da9a7"
     const val LIMITE_POR_CHAVE = 100
     // 08/12 — chaves DINÂMICAS: quando expiram (401), o app adota uma nova vinda do
     // dashboard/Firestore sem rebuild. Anel persistido em prefs (JSON array).
@@ -117,7 +119,7 @@ object RateLimiter {
     const val PREF_EXPIRIO_AT = "APISHORT_EXPIRIO_AT"
 
     /** Ordem fixa: 0=P · 1=S · 2=T · 3=Q(4ª) · 4=X(5ª) · 5=F(6ª) · 6=N(7ª) · 7=B(8ª). */
-    val CHAVES = listOf(KEY_PRIMARY, KEY_SECONDARY, KEY_TERTIARY, KEY_EXTRA1, KEY_EXTRA2, KEY_EXTRA3, KEY_EXTRA4, KEY_EXTRA5)
+    val CHAVES = listOf(KEY_EXTRA6, KEY_PRIMARY, KEY_SECONDARY, KEY_TERTIARY, KEY_EXTRA1, KEY_EXTRA2, KEY_EXTRA3, KEY_EXTRA4, KEY_EXTRA5)
 
     /** Anel em uso: o dinâmico (dashboard/Firestore) quando existir, senão as embutidas. */
     fun chaves(prefs: SharedPreferences): List<String> {

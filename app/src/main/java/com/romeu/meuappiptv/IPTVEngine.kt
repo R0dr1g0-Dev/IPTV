@@ -742,7 +742,7 @@ class IPTVEngine {
         }
 
         try {
-            val tagsRemover = listOf("[CAM]","[FHD]", "[HD]", "[4K]", "FHD", "4K", "HD", "DUBLADO", "LEGENDADO", "1080P", "720P", "(CAM)", "CAM", "TS","[L]","R5","[HDR]","[DV]","[R]","LEG","WEB","[Hybrid]","[DUB IA]")
+            val tagsRemover = listOf("[V5 CAM]", "V5 CAM", "[V5]", "V5", "[IMAX]", "IMAX", "[CAM]","[FHD]", "[HD]", "[4K]", "FHD", "4K", "HD", "DUBLADO", "LEGENDADO", "1080P", "720P", "(CAM)", "CAM", "TS","[L]","R5","[HDR]","[DV]","[R]","LEG","WEB","[Hybrid]","[DUB IA]")
             var tituloLimpo = titulo.uppercase()
             tagsRemover.forEach { tituloLimpo = tituloLimpo.replace(it, "") }
             
@@ -1057,7 +1057,8 @@ class IPTVEngine {
     suspend fun buscarPopularesTMDB(db: com.romeu.meuappiptv.data.AppDatabase): List<JSONObject> = withContext(Dispatchers.IO) {
         val cacheKey = "popular_movie"
         val cached = db.dramaflixDao().getTMDBCache(cacheKey)
-        if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB) {
+        // Cache envenenado (401 sem "results", chave velha) = miss, refaz na rede
+        if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB && runCatching { JSONObject(cached.json).has("results") }.getOrDefault(false)) {
             Log.d("APP_DEBUG", "Cache utilizado: $cacheKey")
             return@withContext processarResultadosTMDB(cached.json)
         }
@@ -1068,7 +1069,10 @@ class IPTVEngine {
         try {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string() ?: return@withContext emptyList()
-                db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, body))
+                // Só cacheia sucesso com results — 401 da chave velha não pode envenenar 12h
+                if (response.isSuccessful && JSONObject(body).has("results")) {
+                    db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, body))
+                }
                 Log.d("APP_DEBUG", "Requisição API realizada: $cacheKey")
                 return@withContext processarResultadosTMDB(body)
             }
@@ -1078,7 +1082,7 @@ class IPTVEngine {
     suspend fun buscarPopularesSeriesTMDB(db: com.romeu.meuappiptv.data.AppDatabase): List<JSONObject> = withContext(Dispatchers.IO) {
         val cacheKey = "popular_series"
         val cached = db.dramaflixDao().getTMDBCache(cacheKey)
-        if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB) {
+        if (cached != null && System.currentTimeMillis() - cached.timestamp < TTL_TMDB && runCatching { JSONObject(cached.json).has("results") }.getOrDefault(false)) {
             Log.d("APP_DEBUG", "Cache utilizado: $cacheKey")
             return@withContext processarResultadosTMDB(cached.json)
         }
@@ -1089,7 +1093,9 @@ class IPTVEngine {
         try {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string() ?: return@withContext emptyList()
-                db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, body))
+                if (response.isSuccessful && JSONObject(body).has("results")) {
+                    db.dramaflixDao().insertTMDBCache(com.romeu.meuappiptv.data.TMDBCache(cacheKey, body))
+                }
                 Log.d("APP_DEBUG", "Requisição API realizada: $cacheKey")
                 return@withContext processarResultadosTMDB(body)
             }
@@ -1137,6 +1143,11 @@ class IPTVEngine {
             if (filmeExisteNoIptv(item.optString("poster_path"))) {
                 lista.add(item)
             }
+        }
+        // Nenhum popular casou com o índice VOD (agregação lenta/falhou): mostra
+        // os populares puros em vez de hero vazio — clique cai no itemTmdb (T445).
+        if (lista.isEmpty()) {
+            for (i in 0 until results.length()) lista.add(results.getJSONObject(i))
         }
         return lista
     }
@@ -1450,7 +1461,10 @@ class IPTVEngine {
 
         Log.d(TAG, "Verificando arquivo VerTudo")
 
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        // Cache interno: /Download público dá EACCES no Android 13+ (storage escopado,
+        // WRITE_EXTERNAL_STORAGE tem maxSdk 29) — filesDir sempre gravável.
+        val downloadsDir = File(context.filesDir, "ver_tudo")
+        if (!downloadsDir.exists()) downloadsDir.mkdirs()
         val fileFilmes = File(downloadsDir, "ver_tudo_filmes.m3u")
         val fileSeries = File(downloadsDir, "ver_tudo_series.m3u")
 
@@ -1506,7 +1520,7 @@ class IPTVEngine {
     private suspend fun carregarListaLocal(context: Context, tipo: String): List<MidiaItem> = withContext(Dispatchers.IO) {
         val listaLocal = mutableListOf<MidiaItem>()
         try {
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            val downloadsDir = File(context.filesDir, "ver_tudo")
             val file = File(downloadsDir, "ver_tudo_${tipo.lowercase()}.m3u")
             if (!file.exists()) return@withContext emptyList<MidiaItem>()
 
@@ -1559,7 +1573,7 @@ class IPTVEngine {
 
     suspend fun agregarVerTudo(context: Context, categorias: List<MidiaItem>, tipo: String): List<MidiaItem> = withContext(Dispatchers.IO) {
         val listaFinal = mutableListOf<MidiaItem>()
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val downloadsDir = File(context.filesDir, "ver_tudo")
         if (!downloadsDir.exists()) downloadsDir.mkdirs()
 
         val file = File(downloadsDir, "ver_tudo_${tipo.lowercase()}.m3u")
@@ -1684,6 +1698,7 @@ class IPTVEngine {
                 var nomeLimpo = item.nome.uppercase()
                 // Remove todas as suas tags para gerar uma chave única por filme
                 val tagsParaLimpar = listOf(
+                    "[V5 CAM]", "V5 CAM", "[V5]", "V5", "[IMAX]", "IMAX",
                     "[CAM]", "[FHD]", "[HD]", "[4K]", "FHD", "4K", "HD", "DUBLADO",
                     "LEGENDADO", "1080P", "720P", "(CAM)", "CAM", "TS", "[L]", "R5",
                     "[HDR]", "[DV]", "[R]", "LEG", "WEB", "[Hybrid]", "[DUB IA]"
@@ -1702,8 +1717,11 @@ class IPTVEngine {
                 val nomeUpper = item.nome.uppercase()
 
                 when {
-                    // ❌ PRIORIDADE 4 (PÉSSIMA): Gravações de cinema ou mídias temporárias
-                    (nomeUpper.contains("CAM") || nomeUpper.contains("TS") || nomeUpper.contains("R5")) -> 4
+                    // ❌ PRIORIDADE 4 (PÉSSIMA): Gravações de cinema ou mídias temporárias (V5 CAM)
+                    (nomeUpper.contains("V5") || nomeUpper.contains("CAM") || nomeUpper.contains("TS") || nomeUpper.contains("R5")) -> 4
+
+                    // ⭐ PRIORIDADE 1 (MÁXIMA): IMAX — melhor apresentação, igual ao dublado limpo
+                    nomeUpper.contains("IMAX") -> 1
 
                     // 🌐 PRIORIDADE 3 (MÉDIA-BAIXA): Versões puramente Legendadas
                     (nomeUpper.contains("LEGENDADO") || nomeUpper.contains("LEG") || nomeUpper.contains("[L]")) -> 3

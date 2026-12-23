@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3.0",
-  "apkUrl": "https://raw.githubusercontent.com/R0dr1g0-Dev/IPTV/main/apk/meuappiptv-1.3.0.apk",
-  "releaseNotes": "• TV leve automática (RAM < 4 GB): sem partículas, grades recicláveis\n• Busca na TV em gaveta lateral (teclado não tapa a grade)\n• Home sem Jogos e sem Ao Vivo (acessa pelas abas)\n• Drama com vídeo no celular + IA Drael na TVBox\n• Plano vencido bloqueia a entrada\n• Painel do Vendedor (web) para lançar clientes"
+  "versionCode": 5,
+  "versionName": "1.3.1",
+  "apkUrl": "https://raw.githubusercontent.com/R0dr1g0-Dev/IPTV/main/apk/meuappiptv-1.3.1.apk",
+  "releaseNotes": "• Busca de Dramas: titulo fora da lista agora aparece (API com 5+ chars, sem descartar hit fuzzy)\n• TV leve automatica (RAM < 4 GB): sem particulas, grades reciclaveis\n• Busca na TV em gaveta lateral (teclado nao tapa a grade)\n• Home sem Jogos e sem Ao Vivo (acessa pelas abas)\n• Drama com video no celular + IA Drael na TVBox\n• Plano vencido bloqueia a entrada\n• Painel do Vendedor (web) para lancar clientes"
 }

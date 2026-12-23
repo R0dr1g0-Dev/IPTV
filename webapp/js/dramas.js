@@ -11,6 +11,8 @@
 
   var BASE = 'https://apishort.com/v1/';
   var CHAVES = [
+    // 21/12 — chave nova do Rodrigo (as de 11/12 dão 401)
+    'vbs_8e40641e155109ed080a843474a16c5409475540df7da9a7',
     // 11/12 (T40) — chave nova do Rodrigo primeiro no anel
     'vbs_b8604bf97b112ee4ac02ba25d48d1f01ec151bf61f4055d7',
     'vbs_587476f25323aeb29c805980958fbc4229c3db8e410b6003',

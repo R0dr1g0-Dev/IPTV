@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Painel do Vendedor · Romi Play</title>
 <style>
-  :root { --fundo:#0F0F13; --fundo2:#17171E; --borda:#26262E; --ambar:#F5A623; --claro:#FFC65C;
-          --texto:#EDEDF0; --dim:#8A8A93; --ok:#39D98A; --ruim:#FF7A6B; }
+  :root { --fundo:#0F0F13; --fundo2:#17171E; --fundo3:#1F1F27; --borda:#26262E; --ambar:#F5A623; --claro:#FFC65C;
+          --texto:#EDEDF0; --dim:#9A9AA6; --ok:#39D98A; --ruim:#FF7A6B; }
   * { box-sizing:border-box; margin:0; }
   body { background:var(--fundo); color:var(--texto); font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; min-height:100vh; }
   header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--borda);
@@ -18,19 +18,30 @@
   button.sec { background:transparent; color:var(--claro); border:1px solid var(--borda); }
   button.perigo { background:transparent; color:var(--ruim); border:1px solid var(--borda); }
   button.mini { padding:4px 10px; font-size:12px; }
-  input { background:var(--fundo); color:var(--texto); border:1px solid var(--borda); border-radius:8px;
+  button.filtro.ativo { background:var(--ambar); color:#171008; border-color:var(--ambar); }
+  button.filtro { background:transparent; color:var(--claro); border:1px solid var(--borda); }
+  input, select { background:var(--fundo); color:var(--texto); border:1px solid var(--borda); border-radius:8px;
            padding:7px 10px; font-size:13px; width:100%; }
-  input:focus { outline:2px solid var(--ambar); }
+  input:focus, select:focus { outline:2px solid var(--ambar); }
   .wrap { max-width:1080px; margin:0 auto; padding:18px 16px 60px; }
   .cards { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
-  .card { flex:1; min-width:160px; background:var(--fundo2); border:1px solid var(--borda); border-radius:14px; padding:14px; }
+  .card { flex:1; min-width:140px; background:var(--fundo2); border:1px solid var(--borda); border-radius:14px; padding:14px; }
   .card b { font-size:24px; display:block; } .card span { color:var(--dim); font-size:12px; }
+  .card.ok b { color:var(--ok); } .card.ruim b { color:var(--ruim); }
   h2 { font-size:15px; margin:22px 0 10px; color:var(--claro); }
-  table { width:100%; border-collapse:collapse; }
-  th { text-align:left; color:var(--dim); font-size:11px; text-transform:uppercase; padding:6px 8px; border-bottom:1px solid var(--borda); }
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .toolbar input[type="search"] { flex:1; min-width:180px; }
+  .toolbar label { display:flex; align-items:center; gap:6px; color:var(--dim); font-size:12px; }
+  .badge { font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px; letter-spacing:.04em; }
+  .badge.dono { background:#3A2A06; color:var(--claro); }
+  .badge.vendedor { background:#12351F; color:var(--ok); }
+  .aviso { background:var(--fundo2); border:1px solid var(--borda); border-left:3px solid var(--ambar);
+          border-radius:10px; padding:10px 12px; color:var(--dim); font-size:13px; margin-bottom:14px; }
+  table { width:100%; border-collapse:collapse; background:var(--fundo2); border-radius:14px; overflow:hidden; }
+  th { text-align:left; color:var(--dim); font-size:11px; text-transform:uppercase; padding:8px; border-bottom:1px solid var(--borda); }
   td { padding:6px 8px; border-bottom:1px solid var(--borda); vertical-align:middle; }
   td input { min-width:90px; }
-  .pill { border-radius:999px; padding:2px 10px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .pill { font-size:11px; font-weight:700; padding:2px 10px; border-radius:999px; white-space:nowrap; }
   .pill.ok { background:#12351F; color:var(--ok); } .pill.ruim { background:#3A1A16; color:var(--ruim); }
   .vazio { color:var(--dim); text-align:center; padding:26px; }
   #telaLogin { display:flex; align-items:center; justify-content:center; min-height:80vh; }
@@ -40,9 +51,11 @@
   .erro { color:var(--ruim); font-size:12px; min-height:16px; margin-top:8px; }
   .novoForm { background:var(--fundo2); border:1px solid var(--borda); border-radius:14px; padding:16px; margin-bottom:16px;
               display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
-  .novoForm .largo { grid-column:1/-1; display:flex; gap:10px; align-items:center; }
+  .novoForm .largo { grid-column:1/-1; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .novoForm .quem { grid-column:1/-1; color:var(--dim); font-size:12px; }
   #admin { display:none; }
   .salvo { color:var(--ok); font-size:11px; }
+  .dim { color:var(--dim); font-size:12px; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -50,7 +63,7 @@
 <div id="telaLogin">
   <form class="caixaLogin" id="frmLogin">
     <h1>Painel do Vendedor · Romi Play</h1>
-    <p>Entre com sua conta Firebase para lançar e gerenciar clientes.</p>
+    <p>Entre com sua conta Firebase para ver e lançar seus clientes.</p>
     <div class="campo"><label>E-mail</label><input type="email" id="logEmail" required autocomplete="username"></div>
     <div class="campo"><label>Senha</label><input type="password" id="logSenha" required autocomplete="current-password"></div>
     <button style="width:100%">ENTRAR</button>
@@ -60,24 +73,27 @@
 
 <div id="admin">
   <header>
-    <b>Painel do Vendedor</b><span class="sub" id="quemLogou"></span>
+    <b>Painel do Vendedor</b><span class="badge dono" id="badgePapel">DONO</span>
+    <span class="sub" id="quemLogou"></span>
     <span class="grow"></span>
-    <button class="sec" id="btnNovo">+ Lançar cliente</button>
+    <button id="btnNovo">+ Lançar cliente</button>
     <button class="sec" id="btnSair">Sair</button>
   </header>
   <div class="wrap">
+    <div class="aviso" id="avisoEscopo" hidden></div>
     <div class="cards">
-      <div class="card"><b id="nC">0</b><span>clientes lançados</span></div>
-      <div class="card"><b id="nA">0</b><span>planos ativos</span></div>
-      <div class="card"><b id="nV">0</b><span>planos vencidos</span></div>
+      <div class="card"><b id="nC">0</b><span>clientes visíveis</span></div>
+      <div class="card ok"><b id="nA">0</b><span>planos ativos</span></div>
+      <div class="card ruim"><b id="nV">0</b><span>planos vencidos</span></div>
       <div class="card"><b id="nI">0</b><span>indicações registradas</span></div>
     </div>
 
     <div class="novoForm" id="formNovo" hidden>
-      <div class="campo"><label>E-mail (login no app) *</label><input id="fEmail" type="email" placeholder="cliente@gmail.com"></div>
-      <div class="campo"><label>Senha do app *</label><input id="fSenha" type="text" placeholder="senha de acesso"></div>
-      <div class="campo"><label>Nome</label><input id="fNome" placeholder="Nome do cliente"></div>
-      <div class="campo"><label>Usuário IPTV (painel)</label><input id="fUserIptv"></div>
+      <p class="quem">Novo cliente será lançado como <b id="formQuem">—</b> (criadoPor). O cliente vê só o próprio login no app; aqui você edita os dados dele.</p>
+      <div class="campo"><label>Login do app (e-mail) *</label><input id="fEmail" type="email" placeholder="cliente@gmail.com"></div>
+      <div class="campo"><label>Senha do app * (mín. 6)</label><input id="fSenha" type="text" placeholder="senha de acesso no app"></div>
+      <div class="campo"><label>Nome do usuário</label><input id="fNome" placeholder="Nome do cliente"></div>
+      <div class="campo"><label>Login IPTV (painel)</label><input id="fUserIptv"></div>
       <div class="campo"><label>Senha IPTV (painel)</label><input id="fPassIptv"></div>
       <div class="campo"><label>Expiração (dd/mm/aaaa)</label><input id="fExpiracao" placeholder="31/12/2026"></div>
       <div class="campo"><label>Indicado por (e-mail)</label><input id="fIndicado" placeholder="quem indicou este cliente"></div>
@@ -89,20 +105,27 @@
     </div>
 
     <h2>Clientes</h2>
+    <div class="toolbar">
+      <input type="search" id="buscaCli" placeholder="Buscar por e-mail, nome, usuário IPTV ou indicador…">
+      <button class="filtro ativo" data-filtro="todos">Todos</button>
+      <button class="filtro" data-filtro="ativos">Ativos</button>
+      <button class="filtro" data-filtro="vencidos">Vencidos</button>
+      <label id="lblMeus"><input type="checkbox" id="chkMeus" checked> Somente meus clientes</label>
+    </div>
     <div style="overflow-x:auto">
       <table>
         <thead><tr>
-          <th>E-mail (login)</th><th>Nome</th><th>Usuário IPTV</th><th>Senha IPTV</th>
-          <th>Expiração</th><th>Indicado por</th><th>Status</th><th></th>
+          <th>Login (e-mail)</th><th>Nome</th><th>Senha do app</th><th>Login IPTV</th><th>Senha IPTV</th>
+          <th>Expiração</th><th>Indicado por</th><th>Vendedor</th><th>Status</th><th></th>
         </tr></thead>
-        <tbody id="tbodyCli"><tr><td colspan="8" class="vazio">…</td></tr></tbody>
+        <tbody id="tbodyCli"><tr><td colspan="10" class="vazio">…</td></tr></tbody>
       </table>
     </div>
 
     <h2>Indicações — quem trouxe quem</h2>
     <div style="overflow-x:auto">
       <table>
-        <thead><tr><th>Indicado por</th><th>Trazeram</th><th>Clientes</th></tr></thead>
+        <thead><tr><th>Indicado por</th><th>Trouxeram</th><th>Clientes</th></tr></thead>
         <tbody id="tbodyInd"><tr><td colspan="3" class="vazio">…</td></tr></tbody>
       </table>
     </div>
@@ -113,7 +136,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInAnonymously, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot }
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDoc }
   from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
 const cfg = {
@@ -140,10 +163,55 @@ function parseDataBR(s) { // dd/mm/aaaa → Date (fim do dia)
 }
 const hoje = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 
-onAuthStateChanged(auth, (u) => {
+// Só o dono (bootstrap) ou quem tiver admin:true / role:"admin" no doc usuarios/{email} entra.
+// Dono vê TODOS; vendedor vê só os clientes com criadoPor == seu e-mail.
+const ADMIN_OWNERS = ["drigoronet1@gmail.com"];
+let usuarioAtual = "";      // e-mail logado (minúsculo)
+let ehDono = false;
+let filtroStatus = "todos";
+let busca = "";
+
+async function ehAdmin(u) {
+  if (!u) return { admin: false, dono: false };
+  const email = String(u.email || "").trim().toLowerCase();
+  const dono = ADMIN_OWNERS.includes(email);
+  if (dono) return { admin: true, dono: true };
+  try {
+    const snap = await getDoc(doc(db, "usuarios", email));
+    if (!snap.exists()) return { admin: false, dono: false };
+    const d = snap.data() || {};
+    return { admin: d.admin === true || String(d.role || "").toLowerCase() === "admin", dono: false };
+  } catch { return { admin: false, dono: false }; }
+}
+
+onAuthStateChanged(auth, async (u) => {
   $("telaLogin").style.display = u ? "none" : "flex";
-  $("admin").style.display = u ? "block" : "none";
-  if (u) { $("quemLogou").textContent = u.email; escutar(); }
+  $("admin").style.display = "none";
+  if (!u) { usuarioAtual = ""; return; }
+  const papel = await ehAdmin(u);
+  if (!papel.admin) {
+    $("logErro").textContent = "Acesso negado: esta conta não é admin. Entre com a conta do vendedor/dono.";
+    $("telaLogin").style.display = "flex";
+    await signOut(auth);
+    return;
+  }
+  usuarioAtual = String(u.email || "").trim().toLowerCase();
+  ehDono = papel.dono;
+  $("quemLogou").textContent = usuarioAtual;
+  $("badgePapel").textContent = ehDono ? "DONO" : "VENDEDOR";
+  $("badgePapel").className = "badge " + (ehDono ? "dono" : "vendedor");
+  $("formQuem").textContent = usuarioAtual;
+  // Dono: vê tudo (checkbox sem efeito). Vendedor: só os seus, já marcado por padrão.
+  $("lblMeus").style.display = ehDono ? "none" : "";
+  $("chkMeus").checked = !ehDono;
+  const aviso = $("avisoEscopo");
+  if (ehDono) { aviso.hidden = true; }
+  else {
+    aviso.hidden = false;
+    aviso.textContent = "Você vê apenas os clientes que você lançou (criadoPor). Clientes antigos sem vendedor ficam só com o dono até serem atribuídos.";
+  }
+  $("admin").style.display = "block";
+  escutar();
 });
 
 $("frmLogin").addEventListener("submit", async (ev) => {
@@ -156,19 +224,46 @@ $("btnSair").addEventListener("click", () => signOut(auth));
 $("btnNovo").addEventListener("click", () => { $("formNovo").hidden = !$("formNovo").hidden; $("novoErro").textContent = ""; });
 $("btnCancelaNovo").addEventListener("click", () => { $("formNovo").hidden = true; });
 
+$("buscaCli").addEventListener("input", (e) => { busca = e.target.value.trim().toLowerCase(); renderTudo(); });
+document.querySelectorAll(".filtro").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".filtro").forEach((x) => x.classList.remove("ativo"));
+  b.classList.add("ativo");
+  filtroStatus = b.dataset.filtro;
+  renderTudo();
+}));
+$("chkMeus").addEventListener("change", () => renderTudo());
+
 let clientes = [];
+
+function visiveis() {
+  let lista = clientes;
+  // Escopo: vendedor só os seus (criadoPor). Sem criadoPor = só do dono.
+  if (!ehDono && $("chkMeus").checked) lista = lista.filter((c) => String(c.criadoPor || "").trim().toLowerCase() === usuarioAtual);
+  if (filtroStatus !== "todos") {
+    lista = lista.filter((c) => {
+      const dt = parseDataBR(c.expiracao);
+      const ok = dt ? dt >= hoje() : null;
+      return filtroStatus === "ativos" ? ok === true : ok === false;
+    });
+  }
+  if (busca) {
+    lista = lista.filter((c) => [c.id, c.nome, c.userIptv, c.indicadoPor, c.criadoPor].some((v) => String(v || "").toLowerCase().includes(busca)));
+  }
+  return lista;
+}
 
 function escutar() {
   onSnapshot(collection(db, "usuarios"), (snap) => {
     clientes = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     renderTudo();
-  }, (e) => { $("tbodyCli").innerHTML = '<tr><td colspan="8" class="vazio">Firestore: ' + esc(e.message) + " — confira as regras (docs/firestore.md).</td></tr>"; });
+  }, (e) => { $("tbodyCli").innerHTML = '<tr><td colspan="9" class="vazio">Firestore: ' + esc(e.message) + " — confira as regras (docs/firestore.md).</td></tr>"; });
 }
 
 function renderTudo() {
+  const lista = visiveis();
   let ativos = 0, vencidos = 0, comInd = 0;
   const porInd = new Map();
-  const linhas = clientes.map((c) => {
+  const linhas = lista.map((c) => {
     const dt = parseDataBR(c.expiracao);
     const ok = dt ? dt >= hoje() : null;
     if (ok === true) ativos++; else if (ok === false) vencidos++;
@@ -176,22 +271,23 @@ function renderTudo() {
     const inp = (campo) => '<input data-id="' + esc(c.id) + '" data-campo="' + campo + '" value="' + esc(c[campo] ?? "") + '">';
     return "<tr>" +
       '<td style="color:var(--dim)">' + esc(c.id) + "</td>" +
-      "<td>" + inp("nome") + "</td><td>" + inp("userIptv") + "</td><td>" + inp("passIptv") + "</td>" +
+      "<td>" + inp("nome") + "</td><td>" + inp("senhaApp") + "</td><td>" + inp("userIptv") + "</td><td>" + inp("passIptv") + "</td>" +
       "<td>" + inp("expiracao") + "</td><td>" + inp("indicadoPor") + "</td>" +
+      '<td class="dim">' + esc(c.criadoPor || "— (dono)") + "</td>" +
       '<td><span class="pill ' + (ok === false ? "ruim" : "ok") + '">' + (ok === null ? "sem data" : ok ? "ativo" : "vencido") + "</span></td>" +
       '<td style="white-space:nowrap">' +
       '<button class="mini" data-save="' + esc(c.id) + '">Salvar</button> ' +
       '<button class="mini perigo" data-del="' + esc(c.id) + '">✕</button> ' +
       '<span class="salvo" id="s-' + esc(c.id) + '"></span></td></tr>';
   }).join("");
-  $("tbodyCli").innerHTML = linhas || '<tr><td colspan="8" class="vazio">Nenhum cliente — use “+ Lançar cliente”.</td></tr>';
-  $("nC").textContent = clientes.length; $("nA").textContent = ativos;
+  $("tbodyCli").innerHTML = linhas || '<tr><td colspan="10" class="vazio">' + (busca || filtroStatus !== "todos" ? "Nenhum cliente nesse filtro." : ehDono ? "Nenhum cliente ainda — use “+ Lançar cliente”." : "Você ainda não lançou nenhum cliente.") + "</td></tr>";
+  $("nC").textContent = lista.length; $("nA").textContent = ativos;
   $("nV").textContent = vencidos; $("nI").textContent = comInd;
 
   const ind = [...porInd.entries()].sort((a, b) => b[1] - a[1]);
   $("tbodyInd").innerHTML = ind.length
-    ? ind.map(([k, n]) => "<tr><td>" + esc(k) + "</td><td>" + n + '</td><td style="color:var(--dim)">' +
-        esc(clientes.filter((c) => String(c.indicadoPor || "").trim() === k).map((c) => c.nome || c.id).join(", ")) + "</td></tr>").join("")
+    ? ind.map(([k, n]) => "<tr><td>" + esc(k) + "</td><td>" + n + "</td><td>" +
+        esc(lista.filter((c) => String(c.indicadoPor || "").trim() === k).map((c) => c.nome || c.id).join(", ")) + "</td></tr>").join("")
     : '<tr><td colspan="3" class="vazio">Ninguém indicado (preencha “Indicado por” nos clientes).</td></tr>';
 }
 
@@ -214,21 +310,34 @@ $("btnSalvarNovo").addEventListener("click", async () => {
   $("novoErro").textContent = "";
   const email = $("fEmail").value.trim().toLowerCase();
   if (!email) { $("novoErro").textContent = "E-mail é obrigatório."; return; }
+  const senhaApp = $("fSenha").value.trim();
+  // auth/weak-password: Firebase exige >= 6 — valida antes de chamar o Auth
+  if (senhaApp && senhaApp.length < 6) { $("novoErro").textContent = "Senha do app precisa de pelo menos 6 caracteres (auth/weak-password)."; return; }
   try {
-    const a2 = getAuth(app2);
-    if (!a2.currentUser) { try { await signInAnonymously(a2); } catch { /* anônimo pode estar bloqueado nas regras; segue direto */ } }
-    await createUserWithEmailAndPassword(a2, email, $("fSenha").value || "iptv123");
+    // 1) Auth: cria se não existir; já existe -> segue e só atualiza o doc (não trava)
+    try {
+      const a2 = getAuth(app2);
+      if (!a2.currentUser) { try { await signInAnonymously(a2); } catch { /* anônimo pode estar bloqueado nas regras; segue direto */ } }
+      await createUserWithEmailAndPassword(a2, email, senhaApp || "iptv123");
+    } catch (e) {
+      if (e.code !== "auth/email-already-in-use" && e.code !== "auth/weak-password") throw e;
+    }
+    // 2) Doc: SEMPRE grava os 6 campos (login/senha do app + login/senha IPTV + nome + expiração)
+    const senhaFinal = senhaApp || "iptv123";
     await setDoc(doc(db, "usuarios", email), {
-      userIptv: $("fUserIptv").value.trim(),
-      passIptv: $("fPassIptv").value.trim(),
+      loginApp: email, senhaApp: senhaFinal,
+      loginIptv: $("fUserIptv").value.trim(), senhaIptv: $("fPassIptv").value.trim(),
+      userIptv: $("fUserIptv").value.trim(), passIptv: $("fPassIptv").value.trim(), // aliases legados (app lê userIptv/passIptv)
       expiracao: $("fExpiracao").value.trim(),
       nome: $("fNome").value.trim(),
       indicadoPor: $("fIndicado").value.trim().toLowerCase(),
-    });
+      criadoPor: usuarioAtual, // quem lançou: base do escopo "só os meus"
+    }, { merge: true });
+    $("novoErro").textContent = "✓ Salvo no Firebase (Auth + usuarios).";
     ["fEmail", "fSenha", "fNome", "fUserIptv", "fPassIptv", "fExpiracao", "fIndicado"].forEach((i) => { $(i).value = ""; });
     $("formNovo").hidden = true;
   } catch (e) {
-    $("novoErro").textContent = (e.code === "auth/email-already-in-use" ? "E-mail já existe — edite a linha dele. " : "") + (e.message || e.code);
+    $("novoErro").textContent = (e.code === "auth/weak-password" ? "Senha do app precisa de pelo menos 6 caracteres. " : "") + (e.message || e.code);
   }
 });
 </script>

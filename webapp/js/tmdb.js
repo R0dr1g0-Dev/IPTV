@@ -8,7 +8,7 @@
 (function (global) {
   'use strict';
 
-  var CHAVE = '540c38eeeda0791b2e0ffdd799fa06d3';
+  var CHAVE = '9a4ddadb9e1808771fdb23a3af6d5c14'; // chave girada 20/12 (T444) — a 540c… dá 401
   var BASE = 'https://api.themoviedb.org/3';
   var IDIOMA = 'pt-BR';
 
@@ -36,7 +36,7 @@
   }
 
   /* tokens que o painel costuma colar no nome e o TMDB não tem */
-  var RUIDO = /^(dublado|dublado|legendado|legendada|completo|completa|hd|sd|fhd|br|brasileiro|brasil|serie|series|filme|dorama|drama|novela|anime|animes)$/;
+  var RUIDO = /^(dublado|dublado|legendado|legendada|completo|completa|hd|sd|fhd|br|brasileiro|brasil|serie|series|filme|dorama|drama|novela|anime|animes|v5|cam|imax|ts|r5|leg|dub|4k|1080p|720p)$/;
   function limpa(nome) {
     var partes = norm(nome).split(' ').filter(function (p) {
       return p && !RUIDO.test(p) && !/^\d{4}$/.test(p);
