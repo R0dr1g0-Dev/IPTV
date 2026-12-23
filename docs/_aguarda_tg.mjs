@@ -12,9 +12,11 @@ const TMPDIR = 'C:/Users/Rodrigo/AndroidStudioProjects/MeuAppIPTV/_tmp/';
 // P1 — trava de instância única: 2 watchers no getUpdates = 409 e offset perdido.
 const LOCKF = TMPDIR + '.tg_watcher.lock';
 try {
-  if (fs.existsSync(LOCKF) && Date.now() - fs.statSync(LOCKF).mtimeMs < 60_000) {
-    console.log('TG-watcher: ja ha uma instancia viva, saindo');
-    process.exit(0);
+  if (fs.existsSync(LOCKF)) {
+    const pidLock = parseInt(fs.readFileSync(LOCKF, 'utf8').trim(), 10);
+    let vivo = false;
+    try { process.kill(pidLock, 0); vivo = pidLock !== process.pid; } catch {}
+    if (vivo) { console.log('TG-watcher: ja ha uma instancia viva, saindo'); process.exit(0); }
   }
 } catch {}
 fs.writeFileSync(LOCKF, String(process.pid));
