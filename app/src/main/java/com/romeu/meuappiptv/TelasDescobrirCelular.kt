@@ -749,8 +749,10 @@ fun LayoutParaCelular(
                 // T18 — dedup por nome/unidade de versão (helper compartilhado com a Home)
                 val porCat0 = (if (categoriaSelecionada == null) bd else bd.filter { it.categoria.equals(categoriaSelecionada, ignoreCase = true) }).distinctBy { it.id }
                 val porCat = dedupVisualDramas(porCat0)
-                // T17-F1 — padrão DUBLADO; LEGENDADO e TODOS disponíveis (as duas versões coexistem no catálogo)
-                when (filtroVersaoDrama) {
+                // T450 — BUSCANDO: versão não esconde o título (só-legendado sumia atrás do
+                // padrão DUBLADO); mostra as duas, dublados primeiro. Sem busca: T17-F1.
+                if (textoBuscaAtiva.isNotBlank()) porCat.sortedByDescending { it.dublado }
+                else when (filtroVersaoDrama) {
                     "DUBLADO" -> porCat.filter { it.dublado }
                     "LEGENDADO" -> porCat.filter { !it.dublado }
                     else -> porCat
@@ -765,7 +767,13 @@ fun LayoutParaCelular(
         
         // Passo 2: Aplicar a busca APENAS sobre a base isolada (Busca RESPEITA o Chip)
         val comBusca = if (textoBuscaAtiva.isNotEmpty()) {
-            val bruto = baseDaBusca.filter { bateBusca(it.nome, textoBuscaAtiva) && !it.isPasta }
+            // T450 — hit de buscaDramaWeb já veio filtrado (Room LIKE / Firebase / API fuzzy):
+            // re-exigir bateBusca verbatim descartava o título que a API achou. Só itensDramas
+            // locais passam pelo bateBusca.
+            val idsWeb = buscaDramaWeb.map { it.id }.toSet()
+            val bruto = baseDaBusca.filter {
+                !it.isPasta && (it.id in idsWeb || bateBusca(it.nome, textoBuscaAtiva))
+            }
             // T16 #2 — SÓ PT-BR nos DRAMAS (o cache da busca guardou títulos em outros idiomas)
             if (modoDrama) com.romeu.meuappiptv.data.ApishortApi.ehPtBrFiltrar(bruto) { it.nome } else bruto
         } else {
@@ -848,9 +856,10 @@ fun LayoutParaCelular(
                 Log.d("APP_DEBUG", "Busca '${q}': +${fire.size} do FIREBASE (total ${combinado.size})")
             }
 
-            // 3º) API APIShort — SÓ COM 10+ CARACTERES (pedido Rodrigo 05/12: 6 ainda queimava
-            // request rápido demais; menos que isso fica só Local/Firebase)
-            if (q.length >= 10) {
+            // 3º) API APIShort — T450: com 5+ CARACTERES (antes 10+ e título de 5–9 chars
+            // fora da lista nunca saía do Room/Firebase, vazio na 1ª busca). Debounce
+            // 1,5 s acima já protege o budget de chaves.
+            if (q.length >= 5) {
             // T18 — PROGRESSIVA: cada plataforma que responde já entra na lista enquanto o resto carrega
             val apiItens = runCatching {
                 com.romeu.meuappiptv.data.ApishortApi.buscarTodos(pb, textoBusca, plataforma) { novos ->
@@ -880,12 +889,12 @@ fun LayoutParaCelular(
                 Log.d("APP_DEBUG", "Busca '${q}': API sem nada novo (${apiItens.size} já tinham)")
             }
             } else {
-                // <10 caracteres: mostra o que local/Firebase já têm e NÃO chama a API
+                // <5 caracteres: o LaunchedEffect já saiu antes; guarda defensiva
                 if (combinado.isNotEmpty()) {
                     buscaDramaWeb = combinado.sortedByDescending { it.dublado } // T446 — dublados primeiro
                     onWebDramaFound(combinado)
                 }
-                Log.d("APP_DEBUG", "Busca '${q}': ${combinado.size} de local/Firebase (API só com 10+ caracteres)")
+                Log.d("APP_DEBUG", "Busca '${q}': ${combinado.size} de local/Firebase (API só com 5+ caracteres)")
             }
         } catch (e: Exception) {
             Log.e("APP_DEBUG", "Busca web falhou: ${e.message}")
