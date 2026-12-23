@@ -1,0 +1,32 @@
+# MeuAppIPTV — webapp estático no App Engine Standard (HTTP puro, sem redirect)
+runtime: python312
+
+default_expiration: "1h"
+
+automatic_scaling:
+  max_instances: 2
+  min_instances: 0
+
+handlers:
+  # raiz → app
+  - url: /
+    static_files: index.html
+    upload: index.html
+    expiration: "0s"
+    http_headers:
+      Cache-Control: "no-cache"
+
+  # admin.html e teste.html
+  - url: /(admin|teste)\.html
+    static_files: \1.html
+    upload: (admin|teste)\.html
+    expiration: "0s"
+
+  # T423 — proxy serverless (espelha api/proxy.js da Vercel) p/ https do appspot
+  - url: /api/.*
+    script: auto
+
+  # qualquer outro arquivo estático (js/, css/, vendor/, brand/, imagens…)
+  - url: /(.*)
+    static_files: \1
+    upload: (.*)

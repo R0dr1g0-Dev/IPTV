@@ -1,0 +1,15 @@
+# Arquivos que NÃO vão no deploy App Engine (webapp/)
+.git
+.gitignore
+.gcloudignore
+.vercel
+.vercelignore
+.wrangler
+node_modules
+functions
+package.json
+package-lock.json
+__pycache__
+*.bat
+serve.py
+dist

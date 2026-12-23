@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste mixed-content — MeuApp IPTV</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; background: #131318; color: #eee; margin: 16px; }
+    h1 { font-size: 18px; } #env { color: #999; font-size: 12px; word-break: break-all; }
+    .box { border: 1px solid #333; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+    h2 { font-size: 14px; margin: 0 0 6px; color: #f5a623; }
+    .ok { color: #7ddb8a; } .ko { color: #f88; }
+    video { width: 100%; max-width: 380px; background: #000; border-radius: 8px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Teste: stream HTTP num site HTTPS</h1>
+  <p id="env"></p>
+
+  <div class="box"><h2>1. fetch() do .m3u8 http puro</h2><div id="r1">…</div></div>
+
+  <div class="box"><h2>2. &lt;video&gt; NATIVO com o .m3u8 http</h2>
+    <video id="v1" controls playsinline src="http://soxcl.top/5448agw/2jv8ecb/182003.m3u8"></video>
+    <div id="r2">…</div>
+  </div>
+
+  <div class="box"><h2>3. hls.js com o .m3u8 http</h2>
+    <video id="v2" controls playsinline muted></video>
+    <div id="r3">…</div>
+  </div>
+
+  <div class="box"><h2>4. mesma origem (/painel.json) e proxy Vercel</h2><div id="r4">…</div></div>
+
+  <script src="vendor/hls.min.js"></script>
+  <script>
+    var URL_STREAM = 'http://soxcl.top/5448agw/2jv8ecb/182003.m3u8';
+    var PROXY_ABS = 'https://webapp-drab-six.vercel.app/api/proxy?u=F2VgecLTnvbPA2c5L9KW0qolOxAEju_qpE1ORGz_qtmqBFtbNbiwjfiyBgdIMaOEiMkBZ3k1';
+    document.getElementById('env').textContent =
+      'página: ' + location.protocol + '//' + location.host + location.pathname +
+      ' · UA: ' + navigator.userAgent;
+    function p(id, cls, txt) { var e = document.getElementById(id); e.className = cls; e.textContent = txt; }
+
+    /* 1 — fetch http direto */
+    fetch(URL_STREAM).then(function (r) { return r.text(); })
+      .then(function (t) { p('r1', 'ok', 'OK ' + t.length + ' chars — ' + t.slice(0, 70).replace(/\n/g, ' ')); })
+      .catch(function (e) { p('r1', 'ko', 'ERRO: ' + e.message); });
+
+    /* 2 — video nativo */
+    var v1 = document.getElementById('v1');
+    v1.addEventListener('playing', function () { p('r2', 'ok', 'TOCANDO (nativo)'); });
+    v1.addEventListener('error', function () {
+      p('r2', 'ko', 'ERRO native: code ' + (v1.error && v1.error.code) + ' ' + ((v1.error && v1.error.message) || ''));
+    });
+    setTimeout(function () { if (v1.readyState < 2) p('r2', 'ko', 'nada carregou (readyState ' + v1.readyState + ')'); }, 9000);
+
+    /* 3 — hls.js */
+    if (window.Hls && Hls.isSupported()) {
+      var h = new Hls({ maxBufferLength: 15 });
+      h.loadSource(URL_STREAM);
+      h.attachMedia(document.getElementById('v2'));
+      h.on(Hls.Events.MANIFEST_PARSED, function () {
+        p('r3', 'ok', 'manifest OK — tentando tocar');
+        document.getElementById('v2').play().catch(function () {});
+      });
+      h.on(Hls.Events.ERROR, function (_e, d) { if (d.fatal) p('r3', 'ko', 'FATAL ' + d.type + '/' + d.details); });
+    } else p('r3', 'ko', 'hls.js indisponível');
+
+    /* 4 — mesma origem + proxy absoluto */
+    fetch('painel.json').then(function (r) {
+      return fetch(PROXY_ABS).then(function (r2) {
+        p('r4', (r.ok && r2.ok) ? 'ok' : 'ko',
+          'mesma origem: HTTP ' + r.status + ' · proxy Vercel: HTTP ' + r2.status);
+      });
+    }).catch(function (e) { p('r4', 'ko', 'ERRO: ' + e.message); });
+  </script>
+</body>
+</html>
