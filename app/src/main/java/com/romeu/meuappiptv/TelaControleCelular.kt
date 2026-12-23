@@ -8,6 +8,7 @@ package com.romeu.meuappiptv
  * dígitos derivado do id da sessão (o código também fica no doc p/ busca). */
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -59,6 +60,8 @@ fun TelaControleCelular(
     var erroParear by remember { mutableStateOf("") }
     var pareando by remember { mutableStateOf(false) }
     var busca by remember { mutableStateOf("") }
+    // T452 - BACK do sistema volta (antes so o icone voltava, parecia preso)
+    BackHandler { onVoltar() }
 
     fun mandar(v: String) {
         val id = sessaoId

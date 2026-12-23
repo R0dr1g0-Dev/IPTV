@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.*
@@ -138,7 +140,7 @@ fun TelaConfiguracoes(
 
     Box(modifier = Modifier.fillMaxSize()) {
         FundoGradienteNoite(Modifier.fillMaxSize())
-        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconCircleBotao(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", onVoltar, tam = 42.dp)
                 Spacer(Modifier.width(14.dp))
@@ -181,6 +183,8 @@ fun TelaConfiguracoes(
                     b
                 }.getOrNull()
             }
+            // T452 - QR/codigo de pareamento so na TVBox; no celular a tela de controle e o proprio alvo.
+            if (ehTelevisao) {
             TituloSecaoDetalhes("Controle pelo celular")
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -208,6 +212,7 @@ fun TelaConfiguracoes(
                     )
                 }
             }
+            } // fim if (ehTelevisao) - Controle pelo celular
             Spacer(Modifier.height(22.dp))
 
             TituloSecaoDetalhes("Configurações & Cache")

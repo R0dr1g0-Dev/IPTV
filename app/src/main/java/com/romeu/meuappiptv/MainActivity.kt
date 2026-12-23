@@ -2070,7 +2070,8 @@ LaunchedEffect(abaAtiva, abaDescobrir) {
             }
             "controle" -> TelaControleCelular(
                 engine = engine,
-                onVoltar = { abaAtiva = 4 },
+                // T452 - voltar precisa sair da tela de controle (antes so mudava a aba e ficava presa)
+                onVoltar = { abaAtiva = 4; telaEstado = "home" },
             )
             "configuracoes" -> TelaConfiguracoes(
                 engine = engine,

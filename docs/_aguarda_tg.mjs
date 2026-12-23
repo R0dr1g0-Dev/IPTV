@@ -23,7 +23,15 @@ const saveOffset = () => { try { fs.writeFileSync(OFFF, JSON.stringify({ offset 
 async function typing() {
   try { await fetch(`${api('sendChatAction')}?chat_id=${CHAT}&action=typing`); } catch {}
 }
-setInterval(() => { if (fs.existsSync(FLAG)) typing(); }, 4000);
+// Flag expira: se o Drael nao respondeu em 90 s (ex.: aguardando o terminal),
+// o "digitando" some sozinho em vez de ficar eternamente ligado.
+setInterval(() => {
+  try {
+    const age = Date.now() - fs.statSync(FLAG).mtimeMs;
+    if (age > 90_000) { fs.rmSync(FLAG, { force: true }); return; }
+    typing();
+  } catch {}
+}, 4000);
 
 async function poll() {
   try {
