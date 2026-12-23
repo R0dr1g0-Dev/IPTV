@@ -37,13 +37,21 @@ async function typing() {
 }
 // Flag expira: se o Drael nao respondeu em 90 s (ex.: aguardando o terminal),
 // o "digitando" some sozinho em vez de ficar eternamente ligado.
+// Par terminal<->TG: flag ligada = "Pensando | Executando" aqui; apagada = "Pronto".
+let flagLigada = false;
 setInterval(() => {
+  let on = false;
+  try { on = fs.existsSync(FLAG); } catch {}
+  if (on && !flagLigada) out('Pensando | Executando');
+  if (!on && flagLigada) out('Pronto | Aguardando TG');
+  flagLigada = on;
+  if (!on) return;
   try {
     const age = Date.now() - fs.statSync(FLAG).mtimeMs;
     if (age > 90_000) { fs.rmSync(FLAG, { force: true }); return; }
     typing();
   } catch {}
-}, 4000);
+}, 2000);
 
 async function poll() {
   try {
