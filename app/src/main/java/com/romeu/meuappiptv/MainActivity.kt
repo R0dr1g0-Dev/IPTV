@@ -480,46 +480,52 @@ fun AppPrincipalLayout(engine: IPTVEngine, feedbackNumero: String, db: AppDataba
     // ComposeView — D-pad/BACK/PLAY do celular viram teclas na TV.
     val viewControle = LocalView.current
     run {
-        val sessaoControle = prefs.getString("SESSAO_TV", "") ?: ""
-        if (sessaoControle.isNotEmpty()) {
-            LaunchedEffect(sessaoControle) {
-                // sem view focada o dispatchKeyEvent não alcança o foco
-                // Compose — arma o foco na raiz pra receber o D-pad do celular.
+        // T451 - celular grava no doc pareado (SESSAO_CONTROLE) e QR/Config
+        // guarda SESSAO_TV: podem divergir. Ouvir as DUAS; dedup por ts
+        // (snapshot inicial nao dispara o valor antigo de novo).
+        val sessoesControle = listOf(
+            prefs.getString("SESSAO_TV", "") ?: "",
+            prefs.getString("SESSAO_CONTROLE", "") ?: ""
+        ).filter { it.isNotBlank() }.distinct()
+        if (sessoesControle.isNotEmpty()) {
+            LaunchedEffect(sessoesControle) {
                 runCatching { viewControle.requestFocus() }
-                var ultimo = ""
                 var ultimoTs = 0L
-                com.google.firebase.firestore.FirebaseFirestore.getInstance()
-                    .collection("sessoes").document(sessaoControle)
-                    .addSnapshotListener { snap, _ ->
+                val fsControle = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                for (sessaoControle in sessoesControle) {
+                    android.util.Log.d("APP_DEBUG", "Controle celular: ouvindo sessao $sessaoControle")
+                    fsControle.collection("sessoes").document(sessaoControle)
+                        .addSnapshotListener { snap, _ ->
                         val c = snap?.getString("controle").orEmpty()
                         val ts = snap?.getLong("controleTs") ?: 0L
-                        if (c.isNotEmpty() && (c != ultimo || ts != ultimoTs)) {
-                            ultimo = c
+                        if (c.isNotEmpty() && ts > ultimoTs) {
                             ultimoTs = ts
-                            android.util.Log.d("APP_DEBUG", "Controle celular: $c")
-                            val key = when (c) {
+                            android.util.Log.d("APP_DEBUG", "Controle celular: $c (ts=$ts)")
+                            // T451 - celular manda esquerda/direita (era esq/dir no mapa -> -1) e home.
+                            val key = when (c.lowercase()) {
                                 "cima" -> android.view.KeyEvent.KEYCODE_DPAD_UP
                                 "baixo" -> android.view.KeyEvent.KEYCODE_DPAD_DOWN
-                                "esq" -> android.view.KeyEvent.KEYCODE_DPAD_LEFT
-                                "dir" -> android.view.KeyEvent.KEYCODE_DPAD_RIGHT
+                                "esq", "esquerda" -> android.view.KeyEvent.KEYCODE_DPAD_LEFT
+                                "dir", "direita" -> android.view.KeyEvent.KEYCODE_DPAD_RIGHT
                                 "ok" -> android.view.KeyEvent.KEYCODE_DPAD_CENTER
-                                "voltar" -> android.view.KeyEvent.KEYCODE_BACK
+                                "voltar", "back" -> android.view.KeyEvent.KEYCODE_BACK
                                 "play" -> android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                                "home" -> android.view.KeyEvent.KEYCODE_HOME
                                 else -> -1
                             }
                             if (key > 0) {
                                 val k0 = android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, key)
-                                // decorView (rootView) alcança o foco Compose; a
-                                // ComposeView isolada descartava o evento.
                                 viewControle.rootView.dispatchKeyEvent(k0)
                                 viewControle.rootView.dispatchKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, key))
+                            } else {
+                                android.util.Log.d("APP_DEBUG", "Controle celular: tecla NAO mapeada '$c'")
                             }
                         }
                     }
+                }
             }
         }
     }
-
     // Task IA: Estados persistentes para não perder conversa ao ver detalhes
     val historicoConversaIA = remember { mutableStateListOf<MensagemIA>() }
     var veioDaIA by remember { mutableStateOf(false) }
